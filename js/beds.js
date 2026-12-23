@@ -155,7 +155,7 @@ function createRows(area) {
 
   return `<div class="row-plot ${isWide ? "is-wide" : "is-tall"}" role="img"
     aria-label="${escapeHtml(describeCrops(area) || "Empty plot")}"
-    style="aspect-ratio: ${area.width} / ${area.length}">${stripes.join("")}</div>`;
+    style="--shape: ${area.width / area.length}">${stripes.join("")}</div>`;
 }
 
 function createPot(area) {
@@ -165,10 +165,17 @@ function createPot(area) {
   return `<div class="pot">${crops.join("") || "<p>Empty</p>"}</div>`;
 }
 
+// "12 plants, 18 in apart, rows 36 in apart"
+function describePlanting(crop, area) {
+  const plantCount = countPlants(crop, area);
+  const rows = area.type === "ground" ? `, rows ${crop.rowSpacing} in apart` : "";
+  return `${plantCount} plant${plantCount === 1 ? "" : "s"}, ${crop.spacing} in apart${rows}`;
+}
+
 function createCropItem(crop, area) {
   const title = escapeHtml(getCropTitle(crop));
   const id = escapeHtml(crop.id);
-  const plants = countPlants(crop, area);
+  const plantCount = countPlants(crop, area);
   const button = (action, label, description, style = "button-quiet") =>
     `<button type="button" class="button ${style}" data-crop-action="${action}" data-crop="${id}"
       aria-label="${description} ${title}">${label}</button>`;
@@ -190,9 +197,14 @@ function createCropItem(crop, area) {
       ${button("more", "+", `One ${unit} more of`, "button-outline button-small")}`;
   }
 
-  const spacing = area.type === "ground"
-    ? `${crop.spacing} in apart, rows ${crop.rowSpacing} in apart`
-    : `${crop.spacing} in apart`;
+  // A crop is linked to My Garden once you have planted it. If that plant
+  // is deleted later, findPlant finds nothing and the first button returns.
+  let gardenButton = "";
+  if (findPlant(crop.plantId)) {
+    gardenButton = button("view", "✓ In My Garden", "View in My Garden:");
+  } else if (plantCount > 0) {
+    gardenButton = button("plant", "Add to My Garden", "Add to My Garden:", "button-outline");
+  }
 
   return `
     <li>
@@ -200,11 +212,12 @@ function createCropItem(crop, area) {
         <span class="crop-swatch ${getCropColor(crop, area)}"></span>
         <div>
           <strong>${title}</strong>
-          <p>${plants} plant${plants === 1 ? "" : "s"}, ${spacing}</p>
+          <p>${describePlanting(crop, area)}</p>
         </div>
       </div>
       <div class="crop-controls">${controls}</div>
       <div class="crop-controls">
+        ${gardenButton}
         ${button("edit", "Edit", "Edit")}
         ${button("remove", "Remove", "Remove", "button-quiet button-danger-text")}
       </div>
@@ -213,9 +226,13 @@ function createCropItem(crop, area) {
 
 // The list under the garden map: everything you need for the whole plan.
 function renderShoppingList(plan) {
-  const lines = getShoppingList(plan);
-  document.getElementById("shopping-section").hidden = lines.length === 0;
-  document.getElementById("shopping-list").innerHTML = lines.map((line) => {
+  const items = createShoppingItems(plan);
+  document.getElementById("shopping-section").hidden = !items;
+  document.getElementById("shopping-list").innerHTML = items;
+}
+
+function createShoppingItems(plan) {
+  return getShoppingList(plan).map((line) => {
     const amount = line.start === "seed"
       ? `about ${line.plants * SEEDS_PER_SPOT} seeds, for ${line.plants} plants`
       : `${line.plants} to plant`;
@@ -300,6 +317,24 @@ function fillBed(crop) {
 }
 
 
+// ---------- Adding to My Garden ----------
+
+// Turns a planned crop into starting values for the plant form. You can
+// still change anything before saving.
+function createPlantFromCrop(crop) {
+  const isSeed = crop.start === "seed";
+  return {
+    name: crop.name,
+    variety: crop.variety,
+    datePlanted: getToday(),
+    method: isSeed ? "Seed" : "Transplant",
+    location: getOpenBed().name,
+    stage: isSeed ? "Seed" : "Seedling",
+    notes: `From my plan "${getCurrentPlan().name}": ${describePlanting(crop, getOpenBed())}.`,
+  };
+}
+
+
 // ---------- Crop buttons ----------
 
 function handleCropAction(action, cropId) {
@@ -318,6 +353,14 @@ function handleCropAction(action, cropId) {
     const change = action === "more" ? 1 : -1;
     crop.amount = Math.max(1, Math.min(MAX_CROP_AMOUNT, crop.amount + change));
     updateGarden();
+  }
+  if (action === "plant") {
+    openPlantForm(null, crop);
+    return;
+  }
+  if (action === "view") {
+    openPlantDetails(crop.plantId);
+    return;
   }
   if (action === "edit") {
     openCropForm(cropId);

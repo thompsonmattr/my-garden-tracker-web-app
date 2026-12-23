@@ -193,6 +193,7 @@ function isValidCrop(crop) {
     && isBetween(crop.rowSpacing, MIN_SPACING, MAX_SPACING)
     && Number.isInteger(crop.amount)
     && isBetween(crop.amount, 1, MAX_CROP_AMOUNT)
+    && ["undefined", "string"].includes(typeof crop.plantId) // Missing until it's planted
     && Array.isArray(crop.squares)
     && crop.squares.every((square) => isWholeNumber(square?.col) && isWholeNumber(square.row));
 }

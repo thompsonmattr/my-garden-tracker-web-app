@@ -15,6 +15,7 @@
    12. Pop-ups and forms
    13. Success messages
    14. Tablet and phone layouts
+   15. Printing
    ========================================================== */
 
 
@@ -719,11 +720,12 @@ a.button { text-decoration: none; }
 .square:hover { filter: brightness(0.95); }
 .square:focus-visible { position: relative; outline-offset: -3px; }
 
+/* beds.js sets --shape, the width divided by the length. */
 .row-plot {
   display: flex;
-  max-width: 100%;
-  max-height: 75vh;
-  min-height: 160px;
+  width: max(140px, min(100%, calc(75vh * var(--shape))));
+  aspect-ratio: var(--shape);
+  min-height: 100px;
   overflow: hidden;
   border: 3px solid #4f7440;
   border-radius: 6px;
@@ -800,6 +802,7 @@ a.button { text-decoration: none; }
 }
 
 .crop-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.crop-controls + .crop-controls { margin-top: 0.4rem; }
 .crop-controls .button { padding: 0.5rem 0.7rem; }
 .crop-controls .button-small { width: 44px; padding: 0; font-size: 1.2rem; }
 .crop-amount { min-width: 5.5rem; font-weight: 600; text-align: center; }
@@ -1007,4 +1010,48 @@ dialog::backdrop {
   .form-grid { grid-template-columns: 1fr; }
   dialog { padding: 1.25rem; }
   .message { bottom: 5.5rem; } /* Sits above the bottom menu. */
+}
+
+
+/* 15. PRINTING */
+.print-sheet { display: none; }
+
+@media print {
+  /* A pop-up or message on screen shouldn't end up on paper. */
+  .app, dialog, .message { display: none !important; }
+
+  body { background: white; }
+
+  .print-sheet {
+    display: block;
+    /* Browsers usually skip background colors to save ink. Keep them here,
+       because the colors show which crop is which. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-sheet h2 { margin-bottom: 0.3rem; }
+
+  /* Keep each bed and its crop list together on one page. */
+  .print-sheet section { margin-top: 2rem; break-inside: avoid; }
+
+  .print-sheet .plan-map {
+    width: min(100%, calc(6in * var(--garden-width) / var(--garden-length)));
+    margin-top: 1rem;
+  }
+
+  .print-sheet .square-grid {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    width: min(100%, calc(var(--cols) * 0.7in), calc(3.4in * var(--cols) / var(--rows)));
+    margin: 0.8rem 0;
+  }
+
+  .print-sheet .square { font-size: 7pt; }
+
+  .print-sheet .row-plot {
+    width: max(1.2in, min(100%, calc(3in * var(--shape))));
+    margin: 0.8rem 0;
+  }
+
+  .print-sheet .pot { width: 2in; padding: 0.3in; margin: 0.8rem 0; }
 }

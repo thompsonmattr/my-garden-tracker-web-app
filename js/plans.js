@@ -34,8 +34,8 @@ let plans = [];
 let currentPlanId = null;
 let selectedAreaId = null;
 
-// Remembers what a pop-up is working on. null means it is adding a new one.
-let editingPlanId = null;
+// Remembers what a pop-up is working on. For areas, null means a new one.
+let planFormMode = "add"; // "add", "edit" or "copy"
 let editingAreaId = null;
 
 const planPicker = document.getElementById("plan-picker");
@@ -149,7 +149,7 @@ function renderPlans() {
   planPicker.value = currentPlanId;
 
   document.getElementById("plan-summary").textContent = describePlan(plan);
-  renderPlanMap(plan);
+  drawPlanMap(planMap, plan);
   renderAreaPanel(plan);
   renderAreaList(plan);
   renderShoppingList(plan); // See beds.js
@@ -166,7 +166,8 @@ function describePlan(plan) {
     + `Growing space: ${addUp("have")} sq ft now, ${addUp("want")} sq ft wanted.`;
 }
 
-function renderPlanMap(plan) {
+// Printing uses this too, to draw the map on paper (see print.js).
+function drawPlanMap(planMap, plan) {
   // CSS uses these two numbers to draw the grid and keep the right shape.
   planMap.style.setProperty("--garden-width", plan.width);
   planMap.style.setProperty("--garden-length", plan.length);
@@ -396,15 +397,24 @@ function turnSelectedArea() {
   focusOn('[data-area-action="turn"]');
 }
 
-function copySelectedArea() {
-  const plan = getCurrentPlan();
-  const original = findArea(selectedAreaId);
+// Makes a separate copy of an area and its crops, with new ids.
+function cloneArea(original) {
   // structuredClone copies the crops too. With { ...original }, both beds
   // would share one list, and changing one would change the other.
   const copy = structuredClone(original);
   copy.id = createId();
+  copy.crops.forEach((crop) => {
+    crop.id = createId();
+    delete crop.plantId; // The copy hasn't been planted yet.
+  });
+  return copy;
+}
+
+function copySelectedArea() {
+  const plan = getCurrentPlan();
+  const original = findArea(selectedAreaId);
+  const copy = cloneArea(original);
   copy.name = createAreaName(original.type, plan);
-  copy.crops.forEach((crop) => { crop.id = createId(); });
   Object.assign(copy, findEmptySpot(copy, plan));
 
   plan.areas.push(copy);
@@ -571,21 +581,31 @@ function checkAreaForm(area, plan) {
 
 // ---------- Plan form ----------
 
-function openPlanForm(planId = null) {
-  editingPlanId = planId;
+// One form does three jobs: add, edit and copy.
+function openPlanForm(mode) {
+  planFormMode = mode;
   planForm.reset();
   clearFormErrors(planForm);
 
-  if (planId) {
+  if (mode !== "add") {
     const plan = getCurrentPlan();
-    planForm.elements.planName.value = plan.name;
+    planForm.elements.planName.value = mode === "copy" ? suggestCopyName(plan.name) : plan.name;
     planForm.elements.planWidth.value = plan.width;
     planForm.elements.planLength.value = plan.length;
   }
 
-  document.getElementById("plan-form-title").textContent = planId ? "Edit plan" : "Create a garden plan";
-  document.getElementById("plan-form-submit").textContent = planId ? "Save changes" : "Create plan";
+  const titles = { add: "Create a garden plan", edit: "Edit plan", copy: "Copy this plan" };
+  const buttons = { add: "Create plan", edit: "Save changes", copy: "Create copy" };
+  document.getElementById("plan-form-title").textContent = titles[mode];
+  document.getElementById("plan-form-submit").textContent = buttons[mode];
+  document.getElementById("copy-choice-field").hidden = mode !== "copy";
   planFormDialog.showModal();
+}
+
+// "Backyard 2027" becomes "Backyard 2028". Without a year, add "copy".
+function suggestCopyName(name) {
+  const nextYear = name.replace(/\b20\d\d\b/, (year) => Number(year) + 1);
+  return nextYear !== name ? nextYear : `${name} copy`;
 }
 
 function savePlanForm(event) {
@@ -603,11 +623,19 @@ function savePlanForm(event) {
   }
   planFormDialog.close();
 
-  if (editingPlanId) {
+  if (planFormMode === "edit") {
     Object.assign(getCurrentPlan(), planFromForm);
     updateGarden(`${planFromForm.name} updated.`);
   } else {
     const plan = { id: createId(), ...planFromForm, areas: [] };
+
+    if (planFormMode === "copy") {
+      plan.areas = getCurrentPlan().areas.map(cloneArea);
+      if (fields.copyChoice.value === "beds") {
+        plan.areas.forEach((area) => { area.crops = []; });
+      }
+    }
+
     plans.push(plan);
     currentPlanId = plan.id;
     selectedAreaId = null;
@@ -632,7 +660,7 @@ function checkPlanForm(plan) {
   }
 
   // When shrinking a garden, don't leave any beds outside it.
-  if (editingPlanId) {
+  if (planFormMode !== "add") {
     const areas = getCurrentPlan().areas;
     const tooWide = areas.find((area) => area.x + area.width > plan.width);
     const tooLong = areas.find((area) => area.y + area.length > plan.length);
@@ -707,8 +735,9 @@ areaForm.elements.areaType.addEventListener("change", () => {
 
 planForm.addEventListener("submit", savePlanForm);
 areaForm.addEventListener("submit", saveAreaForm);
-document.getElementById("add-plan").addEventListener("click", () => openPlanForm());
-document.getElementById("edit-plan").addEventListener("click", () => openPlanForm(currentPlanId));
+document.getElementById("add-plan").addEventListener("click", () => openPlanForm("add"));
+document.getElementById("edit-plan").addEventListener("click", () => openPlanForm("edit"));
+document.getElementById("copy-plan").addEventListener("click", () => openPlanForm("copy"));
 document.getElementById("delete-plan").addEventListener("click", askToDeletePlan);
 document.getElementById("add-area").addEventListener("click", () => openAreaForm());
 document.getElementById("confirm-delete-plan").addEventListener("click", deletePlan);

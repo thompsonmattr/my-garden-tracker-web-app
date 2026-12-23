@@ -21,6 +21,7 @@ let plants = [];
 
 // Remembers which plant a pop-up is working on.
 let editingPlantId = null; // null means the form is adding a new plant
+let cropBeingPlanted = null; // Set when the plant comes from a garden plan
 let deletingPlantId = null;
 
 const plantList = document.getElementById("plant-list");
@@ -125,16 +126,19 @@ function createStageBar(stage) {
 // ---------- Adding and editing ----------
 // One form does both jobs. editingPlantId tells us which one.
 
-function openPlantForm(plantId = null) {
+// Give it a crop from a garden plan to fill in the form from that crop.
+function openPlantForm(plantId = null, crop = null) {
   editingPlantId = plantId;
+  cropBeingPlanted = crop;
   plantForm.reset();
   clearFormErrors(plantForm);
 
   const fields = plantForm.elements;
   fields.datePlanted.max = getToday();
 
-  if (plantId) {
-    const plant = findPlant(plantId);
+  // Start from the plant being edited, or from the planned crop.
+  const plant = plantId ? findPlant(plantId) : crop && createPlantFromCrop(crop);
+  if (plant) {
     fields.plantName.value = plant.name;
     fields.variety.value = plant.variety;
     fields.datePlanted.value = plant.datePlanted;
@@ -178,7 +182,11 @@ function savePlantForm(event) {
     Object.assign(findPlant(editingPlantId), plantDetailsFromForm);
     updateGarden(`${title} updated.`);
   } else {
-    plants.push({ id: createId(), ...plantDetailsFromForm });
+    const plant = { id: createId(), ...plantDetailsFromForm };
+    plants.push(plant);
+    if (cropBeingPlanted) {
+      cropBeingPlanted.plantId = plant.id; // Link the plan to the plant.
+    }
     updateGarden(`${title} added to your garden.`);
   }
 }

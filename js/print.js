@@ -1,0 +1,49 @@
+// ==========================================================
+// print.js: print a whole garden plan, to take outside.
+//
+// We fill a hidden "print sheet" and ask the browser to print. The
+// @media print rules in styles.css then hide the app and show the sheet.
+// ==========================================================
+
+function printPlan() {
+  const plan = getCurrentPlan();
+  const plantedAreas = plan.areas.filter((area) => area.crops.some((crop) => countPlants(crop, area) > 0));
+
+  document.getElementById("print-sheet").innerHTML = `
+    <h1>${escapeHtml(plan.name)}</h1>
+    <p>${describePlan(plan)}</p>
+    <div id="print-map" class="plan-map"></div>
+    <p class="map-key">Each square is 1 foot. Dashed outlines are wanted.</p>
+    ${createPrintedShoppingList(plan)}
+    ${plantedAreas.map(createPrintedBed).join("")}`;
+
+  drawPlanMap(document.getElementById("print-map"), plan);
+  window.print();
+}
+
+function createPrintedShoppingList(plan) {
+  const items = createShoppingItems(plan);
+  return items
+    ? `<section><h2>Seeds and plants you need</h2><ul class="shopping-list">${items}</ul></section>`
+    : "";
+}
+
+function createPrintedBed(area) {
+  const drawings = { raised: createSquares, ground: createRows, container: createPot };
+  const plantedCrops = area.crops.filter((crop) => countPlants(crop, area) > 0);
+  const crops = plantedCrops.map((crop) =>
+    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${describePlanting(crop, area)}</span></li>`
+  );
+  const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
+
+  return `
+    <section>
+      <h2>${escapeHtml(area.name)}</h2>
+      <p>${getAreaType(area).label}, ${describeSize(area)}</p>
+      ${notes}
+      ${drawings[area.type](area)}
+      <ul class="shopping-list">${crops.join("")}</ul>
+    </section>`;
+}
+
+document.getElementById("print-plan").addEventListener("click", printPlan);

@@ -30,6 +30,7 @@ personal garden records, so don't add it to this repository.
 | `js/plans.js` | Garden plans: lay out beds, plots and containers |
 | `js/crops.js` | Vegetable list and spacing math |
 | `js/beds.js` | Plan the crops in one bed |
+| `js/print.js` | Print a garden plan |
 | `js/backup.js` | Export and import |
 | `js/app.js` | Starts the app and switches between pages |
 
@@ -45,6 +46,6 @@ personal garden records, so don't add it to this repository.
 - [x] Step 8: Export and import
 - [x] Garden planner A: lay out beds and spaces
 - [x] Garden planner B: crops and spacing
-- [ ] Garden planner C: connect plans to My Garden
+- [x] Garden planner C: connect plans to My Garden
 - [ ] Step 9: Polish and mobile
 - [ ] Step 10: Full test
