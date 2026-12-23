@@ -22,6 +22,7 @@ function saveGarden() {
     plants: plants,
     harvests: harvests,
     tasks: tasks,
+    notes: notes,
   };
 
   try {
@@ -38,7 +39,7 @@ function saveGarden() {
 
 // Returns the saved garden, or an empty one if nothing is saved.
 function loadGarden() {
-  const emptyGarden = { plants: [], harvests: [], tasks: [] };
+  const emptyGarden = { plants: [], harvests: [], tasks: [], notes: [] };
   let savedText;
 
   try {
@@ -58,8 +59,8 @@ function loadGarden() {
     if (!isValidGarden(garden)) {
       throw new Error("The saved data is missing information.");
     }
-    // Gardens saved by older versions have no harvests or tasks. This fills
-    // in an empty list for anything missing, then puts the saved data on top.
+    // Gardens saved by older versions have no harvests, tasks or notes. This
+    // fills in an empty list for anything missing, then puts the saved data on top.
     return { ...emptyGarden, ...garden };
   } catch (error) {
     console.error("Could not read the saved garden:", error);
@@ -73,14 +74,17 @@ function isValidGarden(garden) {
   if (!Array.isArray(garden?.plants)) {
     return false;
   }
-  // Missing harvests or tasks are fine; loadGarden fills them in.
+  // Missing harvests, tasks or notes are fine; loadGarden fills them in.
   const savedHarvests = garden.harvests ?? [];
   const savedTasks = garden.tasks ?? [];
+  const savedNotes = garden.notes ?? [];
   return garden.plants.every(isValidPlant)
     && Array.isArray(savedHarvests)
     && savedHarvests.every(isValidHarvest)
     && Array.isArray(savedTasks)
-    && savedTasks.every(isValidTask);
+    && savedTasks.every(isValidTask)
+    && Array.isArray(savedNotes)
+    && savedNotes.every(isValidNote);
 }
 
 function isDateText(text) {
@@ -108,6 +112,13 @@ function isValidTask(task) {
     && (task.plantId === null || typeof task.plantId === "string")
     && isDateText(task.dueDate)
     && typeof task.completed === "boolean";
+}
+
+function isValidNote(note) {
+  return typeof note?.id === "string"
+    && typeof note.text === "string"
+    && isDateText(note.date)
+    && NOTE_CATEGORIES.some((category) => category.value === note.category);
 }
 
 // Sets unreadable data aside, so the next save can't destroy it.

@@ -308,12 +308,17 @@ function loadSamplePlants() {
     { id: createId(), plantId: pepper.id, date: daysAgo(2), quantity: 8, unit: "count", notes: "Made salsa." },
   ];
 
-  // push adds to the list, so any tasks you already have are kept.
+  // push adds to the list, so any tasks and notes you already have are kept.
   // daysAgo(-3) means three days from now.
   tasks.push(
     { id: createId(), name: "Check squash for pests", plantId: squash.id, dueDate: daysAgo(1), completed: false },
     { id: createId(), name: "Water tomatoes", plantId: tomato.id, dueDate: daysAgo(0), completed: false },
     { id: createId(), name: "Fertilize peppers", plantId: pepper.id, dueDate: daysAgo(-3), completed: false }
+  );
+
+  notes.push(
+    { id: createId(), date: daysAgo(5), category: "pests", text: "Found squash bug eggs under the leaves. Scraped them off." },
+    { id: createId(), date: daysAgo(20), category: "fertilizer", text: "Fed tomatoes and peppers with compost." }
   );
 
   updateGarden("Samples loaded.");

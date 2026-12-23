@@ -53,6 +53,7 @@ function openSavedGarden() {
   plants = garden.plants;
   harvests = garden.harvests;
   tasks = garden.tasks;
+  notes = garden.notes;
   renderGarden();
 }
 
@@ -60,6 +61,7 @@ function openSavedGarden() {
 function renderGarden() {
   renderPlants();
   renderTasks();
+  renderNotes();
 }
 
 // Call this after every change. The success message appears only if the

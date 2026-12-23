@@ -139,14 +139,33 @@
 
       <!-- GARDEN NOTES -->
       <section id="notes" class="page" hidden>
-        <div class="page-header">
-          <h1>Garden Notes</h1>
-          <p>What you notice this season, saved for the next one.</p>
+        <div class="page-header page-header-row">
+          <div>
+            <h1>Garden Notes</h1>
+            <p>What you notice this season, saved for the next one.</p>
+          </div>
+          <button type="button" id="add-note" class="button button-primary">
+            <svg class="icon"><use href="#icon-plus"></use></svg>Add Note
+          </button>
         </div>
-        <div class="empty-state">
+
+        <!-- Later features, such as a planting calendar or frost dates, can
+             go here as their own panels, above the notes. -->
+
+        <div id="note-filter-row" class="field filter-row" hidden>
+          <label for="note-filter">Show</label>
+          <!-- notes.js fills in the categories. -->
+          <select id="note-filter"></select>
+        </div>
+
+        <!-- notes.js fills this with one card per note. -->
+        <div id="note-list" class="note-list"></div>
+        <p id="notes-none-match" hidden>No notes in this category yet.</p>
+
+        <div id="notes-empty" class="empty-state">
           <svg class="icon"><use href="#icon-notes"></use></svg>
           <h3>No notes yet</h3>
-          <p>This is the place for weather, pests, fertilizer and lessons learned. Notes come in Step 7.</p>
+          <p>Choose Add Note to record weather, pests, fertilizer or a lesson learned.</p>
         </div>
       </section>
 
@@ -316,6 +335,44 @@
     </div>
   </dialog>
 
+  <!-- Add or edit a note -->
+  <dialog id="note-form-dialog" aria-labelledby="note-form-title">
+    <form id="note-form" novalidate>
+      <h2 id="note-form-title">Add a note</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="noteDate">Date</label>
+          <input id="noteDate" name="noteDate" type="date" aria-describedby="noteDate-error">
+          <p id="noteDate-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="noteCategory">Category</label>
+          <!-- notes.js fills in the choices. -->
+          <select id="noteCategory" name="noteCategory"></select>
+        </div>
+        <div class="field field-wide">
+          <label for="noteText">Note</label>
+          <textarea id="noteText" name="noteText" rows="6" maxlength="5000" aria-describedby="noteText-error"></textarea>
+          <p id="noteText-error" class="field-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="note-form-submit" class="button button-primary">Add note</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete note confirmation -->
+  <dialog id="delete-note-dialog" class="dialog-small" aria-labelledby="delete-note-title">
+    <h2 id="delete-note-title">Delete this note?</h2>
+    <p><strong id="delete-note-name"></strong> will be removed from your notes. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep note</button>
+      <button type="button" id="confirm-delete-note" class="button button-danger">Delete note</button>
+    </div>
+  </dialog>
+
   <!-- Success messages appear here. role="status" has screen readers say them. -->
   <p id="message" class="message" role="status"></p>
 
@@ -326,6 +383,7 @@
   <script src="js/plants.js"></script>
   <script src="js/harvests.js"></script>
   <script src="js/tasks.js"></script>
+  <script src="js/notes.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

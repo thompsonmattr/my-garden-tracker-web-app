@@ -9,9 +9,10 @@
    6. Buttons
    7. Plant cards
    8. Tasks
-   9. Pop-ups and forms
-   10. Success messages
-   11. Tablet and phone layouts
+   9. Garden Notes
+   10. Pop-ups and forms
+   11. Success messages
+   12. Tablet and phone layouts
    ========================================================== */
 
 
@@ -467,7 +468,61 @@ a.button { text-decoration: none; }
 #dashboard-tasks-more { margin-top: 0.5rem; }
 
 
-/* 9. POP-UPS AND FORMS */
+/* 9. GARDEN NOTES */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Naming both classes makes these rules win over the form styles below. */
+.field.filter-row label { margin: 0; }
+.field.filter-row select { width: auto; }
+
+.note-list {
+  display: grid;
+  gap: 1rem;
+  max-width: 750px; /* Long lines of text are hard to read. */
+}
+
+.note-card {
+  padding: 1.25rem 1.25rem 0.6rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.note-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.note-heading h2 { margin: 0; font-size: 1.2rem; }
+
+.note-category {
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--green-pale);
+  color: var(--green-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.note-actions {
+  display: flex;
+  margin: 0.4rem 0 0 -0.7rem;
+}
+
+.note-actions .button { padding: 0.5rem 0.7rem; }
+
+
+/* 10. POP-UPS AND FORMS */
 dialog {
   width: min(600px, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
@@ -576,7 +631,7 @@ dialog::backdrop {
 .field-error { color: var(--red); font-size: 0.9rem; }
 
 
-/* 10. SUCCESS MESSAGES */
+/* 11. SUCCESS MESSAGES */
 .message {
   position: fixed;
   bottom: 1.5rem;
@@ -601,7 +656,7 @@ dialog::backdrop {
 }
 
 
-/* 11. TABLET AND PHONE LAYOUTS
+/* 12. TABLET AND PHONE LAYOUTS
    Rules inside @media only apply when the screen is this narrow. */
 
 /* Tablets */
