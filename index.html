@@ -175,10 +175,23 @@
           <h1>Backup</h1>
           <p>Keep a safe copy of your garden records.</p>
         </div>
-        <div class="empty-state">
-          <svg class="icon"><use href="#icon-backup"></use></svg>
-          <h3>Nothing to back up yet</h3>
-          <p>You'll be able to download your garden as a file and restore it later. Backup comes in Step 8.</p>
+        <div class="backup-panels">
+          <div class="panel">
+            <h2>Export Data</h2>
+            <p>Download your whole garden as one file. Keep it somewhere safe, such as OneDrive.</p>
+            <p id="export-summary"></p>
+            <button type="button" id="export-data" class="button button-primary">
+              <svg class="icon"><use href="#icon-backup"></use></svg>Export Data
+            </button>
+          </div>
+
+          <div class="panel">
+            <h2>Import Data</h2>
+            <p>Restore your garden from a file you exported earlier. This replaces what is here now, and you'll be asked before anything changes.</p>
+            <p id="import-error" class="field-error" role="alert" hidden></p>
+            <button type="button" id="import-data" class="button button-outline">Choose a backup file</button>
+            <input type="file" id="import-file" accept=".json,application/json" aria-label="Backup file" hidden>
+          </div>
         </div>
       </section>
 
@@ -373,6 +386,22 @@
     </div>
   </dialog>
 
+  <!-- Import confirmation -->
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <h2 id="import-title">Replace your garden with this backup?</h2>
+    <p id="import-file-name" class="dialog-subtitle"></p>
+    <dl class="facts">
+      <div><dt>In the backup</dt><dd id="import-new"></dd></div>
+      <div><dt>In your garden now</dt><dd id="import-current"></dd></div>
+    </dl>
+    <p id="import-warning">Everything in your garden now will be removed. Export a copy first if you might want it back.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+      <button type="button" id="export-before-import" class="button button-outline">Export current garden</button>
+      <button type="button" id="confirm-import" class="button button-danger">Replace garden</button>
+    </div>
+  </dialog>
+
   <!-- Success messages appear here. role="status" has screen readers say them. -->
   <p id="message" class="message" role="status"></p>
 
@@ -384,6 +413,7 @@
   <script src="js/harvests.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/notes.js"></script>
+  <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

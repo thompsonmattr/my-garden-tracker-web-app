@@ -11,6 +11,10 @@ Double-click `index.html`. It opens in your web browser. Nothing to install.
 Your garden is saved in the browser you use to open the app, on that computer
 only. Clearing the browser's site data erases it.
 
+Use **Backup > Export Data** regularly to download a copy, and **Import Data**
+to restore it or move your garden to another browser. A backup contains your
+personal garden records, so don't add it to this repository.
+
 ## What each file does
 
 | File | Job |
@@ -23,6 +27,7 @@ only. Clearing the browser's site data erases it.
 | `js/harvests.js` | Harvest records and totals |
 | `js/tasks.js` | Garden to-do list |
 | `js/notes.js` | Garden Notes journal |
+| `js/backup.js` | Export and import |
 | `js/app.js` | Starts the app and switches between pages |
 
 ## Progress
@@ -34,6 +39,6 @@ only. Clearing the browser's site data erases it.
 - [x] Step 5: Harvest tracker
 - [x] Step 6: Task tracker
 - [x] Step 7: Garden notes
-- [ ] Step 8: Export and import
+- [x] Step 8: Export and import
 - [ ] Step 9: Polish and mobile
 - [ ] Step 10: Full test

@@ -10,9 +10,10 @@
    7. Plant cards
    8. Tasks
    9. Garden Notes
-   10. Pop-ups and forms
-   11. Success messages
-   12. Tablet and phone layouts
+   10. Backup
+   11. Pop-ups and forms
+   12. Success messages
+   13. Tablet and phone layouts
    ========================================================== */
 
 
@@ -294,6 +295,11 @@ button:focus-visible {
   cursor: pointer;
 }
 
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .button-primary { background: var(--green); color: white; }
 .button-primary:hover { background: var(--green-dark); }
 
@@ -522,7 +528,32 @@ a.button { text-decoration: none; }
 .note-actions .button { padding: 0.5rem 0.7rem; }
 
 
-/* 10. POP-UPS AND FORMS */
+/* 10. BACKUP */
+.backup-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.panel h2 { margin: 0; }
+.panel .button { margin-top: auto; }
+#export-summary { font-weight: 600; }
+#import-warning { margin-top: 0.8rem; }
+
+
+/* 11. POP-UPS AND FORMS */
 dialog {
   width: min(600px, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
@@ -631,7 +662,7 @@ dialog::backdrop {
 .field-error { color: var(--red); font-size: 0.9rem; }
 
 
-/* 11. SUCCESS MESSAGES */
+/* 12. SUCCESS MESSAGES */
 .message {
   position: fixed;
   bottom: 1.5rem;
@@ -656,7 +687,7 @@ dialog::backdrop {
 }
 
 
-/* 12. TABLET AND PHONE LAYOUTS
+/* 13. TABLET AND PHONE LAYOUTS
    Rules inside @media only apply when the screen is this narrow. */
 
 /* Tablets */

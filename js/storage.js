@@ -15,18 +15,24 @@ const STORAGE_KEY = "myGardenTracker";
 // If saved data can't be read, we set a copy aside under this label.
 const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
 
-// Saves everything. Returns true if it worked, or false if it didn't.
-function saveGarden() {
-  const garden = {
-    version: 1, // Helps us upgrade old data if its layout ever changes.
+// Helps us upgrade old data if its layout ever changes.
+const GARDEN_VERSION = 1;
+
+// Gathers everything into one bundle, for saving and for backups.
+function getGardenData() {
+  return {
+    version: GARDEN_VERSION,
     plants: plants,
     harvests: harvests,
     tasks: tasks,
     notes: notes,
   };
+}
 
+// Saves everything. Returns true if it worked, or false if it didn't.
+function saveGarden() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(garden));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(getGardenData()));
     hideStorageWarning();
     return true;
   } catch (error) {
@@ -39,7 +45,7 @@ function saveGarden() {
 
 // Returns the saved garden, or an empty one if nothing is saved.
 function loadGarden() {
-  const emptyGarden = { plants: [], harvests: [], tasks: [], notes: [] };
+  const emptyGarden = fillMissingLists({});
   let savedText;
 
   try {
@@ -59,9 +65,7 @@ function loadGarden() {
     if (!isValidGarden(garden)) {
       throw new Error("The saved data is missing information.");
     }
-    // Gardens saved by older versions have no harvests, tasks or notes. This
-    // fills in an empty list for anything missing, then puts the saved data on top.
-    return { ...emptyGarden, ...garden };
+    return fillMissingLists(garden);
   } catch (error) {
     console.error("Could not read the saved garden:", error);
     keepDamagedCopy(savedText);
@@ -69,12 +73,27 @@ function loadGarden() {
   }
 }
 
-// Checks that saved data has the information the app needs.
+// Gardens saved by older versions have no harvests, tasks or notes. This
+// uses an empty list for anything missing.
+function fillMissingLists(garden) {
+  return {
+    plants: garden.plants ?? [],
+    harvests: garden.harvests ?? [],
+    tasks: garden.tasks ?? [],
+    notes: garden.notes ?? [],
+  };
+}
+
+
+// ---------- Checking data ----------
+// Used when opening the saved garden and when importing a backup.
+
+// Checks that a garden has the information the app needs.
 function isValidGarden(garden) {
   if (!Array.isArray(garden?.plants)) {
     return false;
   }
-  // Missing harvests, tasks or notes are fine; loadGarden fills them in.
+  // Missing harvests, tasks or notes are fine; fillMissingLists adds them.
   const savedHarvests = garden.harvests ?? [];
   const savedTasks = garden.tasks ?? [];
   const savedNotes = garden.notes ?? [];
@@ -88,12 +107,18 @@ function isValidGarden(garden) {
 }
 
 function isDateText(text) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(text); // Looks like 2026-03-14
+  // It must look like 2026-03-14 and be a real day, so not 2026-02-31.
+  return /^\d{4}-\d{2}-\d{2}$/.test(text)
+    && toDateText(fromDateText(text)) === text;
 }
 
 function isValidPlant(plant) {
   return typeof plant?.id === "string"
     && typeof plant.name === "string"
+    && typeof plant.variety === "string"
+    && typeof plant.method === "string"
+    && typeof plant.location === "string"
+    && typeof plant.notes === "string"
     && isDateText(plant.datePlanted)
     && GROWTH_STAGES.includes(plant.stage);
 }
@@ -102,7 +127,9 @@ function isValidHarvest(harvest) {
   return typeof harvest?.id === "string"
     && typeof harvest.plantId === "string"
     && isDateText(harvest.date)
-    && typeof harvest.quantity === "number"
+    && Number.isFinite(harvest.quantity)
+    && harvest.quantity > 0
+    && typeof harvest.notes === "string"
     && HARVEST_UNITS.some((unit) => unit.value === harvest.unit);
 }
 

@@ -62,6 +62,7 @@ function renderGarden() {
   renderPlants();
   renderTasks();
   renderNotes();
+  renderBackup();
 }
 
 // Call this after every change. The success message appears only if the
