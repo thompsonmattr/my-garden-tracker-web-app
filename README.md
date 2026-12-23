@@ -21,6 +21,7 @@ only. Clearing the browser's site data erases it.
 | `js/storage.js` | Saves your garden in the browser and loads it |
 | `js/plants.js` | Add, view, edit and delete plants |
 | `js/harvests.js` | Harvest records and totals |
+| `js/tasks.js` | Garden to-do list |
 | `js/app.js` | Starts the app and switches between pages |
 
 ## Progress
@@ -30,7 +31,7 @@ only. Clearing the browser's site data erases it.
 - [x] Step 3: Add, edit and delete plants
 - [x] Step 4: Save data in the browser
 - [x] Step 5: Harvest tracker
-- [ ] Step 6: Task tracker
+- [x] Step 6: Task tracker
 - [ ] Step 7: Garden notes
 - [ ] Step 8: Export and import
 - [ ] Step 9: Polish and mobile

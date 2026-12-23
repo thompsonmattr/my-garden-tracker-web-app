@@ -52,7 +52,23 @@ function openSavedGarden() {
   const garden = loadGarden();
   plants = garden.plants;
   harvests = garden.harvests;
+  tasks = garden.tasks;
+  renderGarden();
+}
+
+// Redraws everything that depends on your data.
+function renderGarden() {
   renderPlants();
+  renderTasks();
+}
+
+// Call this after every change. The success message appears only if the
+// save really worked. If it didn't, storage.js shows a warning instead.
+function updateGarden(successMessage) {
+  renderGarden();
+  if (saveGarden()) {
+    showMessage(successMessage);
+  }
 }
 
 // Clicking a menu link changes the "#" part of the address.
@@ -74,6 +90,15 @@ window.addEventListener("storage", (event) => {
     // Close pop-ups first: their plant may have changed or been deleted.
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
     openSavedGarden();
+  }
+});
+
+// If the app was left open overnight, dates like "Due today" are out of
+// date. Coming back to the tab refreshes them.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    showTodaysDate();
+    renderGarden();
   }
 });
 

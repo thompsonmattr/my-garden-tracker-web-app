@@ -21,6 +21,7 @@ function saveGarden() {
     version: 1, // Helps us upgrade old data if its layout ever changes.
     plants: plants,
     harvests: harvests,
+    tasks: tasks,
   };
 
   try {
@@ -37,7 +38,7 @@ function saveGarden() {
 
 // Returns the saved garden, or an empty one if nothing is saved.
 function loadGarden() {
-  const emptyGarden = { plants: [], harvests: [] };
+  const emptyGarden = { plants: [], harvests: [], tasks: [] };
   let savedText;
 
   try {
@@ -57,8 +58,8 @@ function loadGarden() {
     if (!isValidGarden(garden)) {
       throw new Error("The saved data is missing information.");
     }
-    // Gardens saved before Step 5 have no harvests. This fills in an empty
-    // list for anything missing, then puts the saved data on top.
+    // Gardens saved by older versions have no harvests or tasks. This fills
+    // in an empty list for anything missing, then puts the saved data on top.
     return { ...emptyGarden, ...garden };
   } catch (error) {
     console.error("Could not read the saved garden:", error);
@@ -72,10 +73,14 @@ function isValidGarden(garden) {
   if (!Array.isArray(garden?.plants)) {
     return false;
   }
-  const savedHarvests = garden.harvests ?? []; // Missing is fine; see above.
+  // Missing harvests or tasks are fine; loadGarden fills them in.
+  const savedHarvests = garden.harvests ?? [];
+  const savedTasks = garden.tasks ?? [];
   return garden.plants.every(isValidPlant)
     && Array.isArray(savedHarvests)
-    && savedHarvests.every(isValidHarvest);
+    && savedHarvests.every(isValidHarvest)
+    && Array.isArray(savedTasks)
+    && savedTasks.every(isValidTask);
 }
 
 function isDateText(text) {
@@ -97,6 +102,14 @@ function isValidHarvest(harvest) {
     && HARVEST_UNITS.some((unit) => unit.value === harvest.unit);
 }
 
+function isValidTask(task) {
+  return typeof task?.id === "string"
+    && typeof task.name === "string"
+    && (task.plantId === null || typeof task.plantId === "string")
+    && isDateText(task.dueDate)
+    && typeof task.completed === "boolean";
+}
+
 // Sets unreadable data aside, so the next save can't destroy it.
 function keepDamagedCopy(savedText) {
   try {
@@ -104,7 +117,7 @@ function keepDamagedCopy(savedText) {
     showStorageWarning("Your saved garden couldn't be read, so the app started empty. A copy of the old data was kept in this browser.");
   } catch (error) {
     console.error("Could not keep a copy:", error);
-    showStorageWarning("Your saved garden couldn't be read, and a copy couldn't be made. Adding a plant now will replace the old data.");
+    showStorageWarning("Your saved garden couldn't be read, and a copy couldn't be made. Any change you make now will replace the old data.");
   }
 }
 

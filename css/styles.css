@@ -8,9 +8,10 @@
    5. Empty states
    6. Buttons
    7. Plant cards
-   8. Pop-ups and forms
-   9. Success messages
-   10. Tablet and phone layouts
+   8. Tasks
+   9. Pop-ups and forms
+   10. Success messages
+   11. Tablet and phone layouts
    ========================================================== */
 
 
@@ -394,7 +395,79 @@ button:focus-visible {
 }
 
 
-/* 8. POP-UPS AND FORMS */
+/* 8. TASKS */
+.task-group { margin-bottom: 2rem; }
+
+.task-list {
+  margin: 0;
+  padding: 0.25rem 1.1rem;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.task-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+}
+
+.task-list li + li { border-top: 1px solid var(--border); }
+
+/* The whole label can be clicked, not just the small box. */
+.task-list label {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.task-list input {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0.05rem 0 0;
+  accent-color: var(--green);
+}
+
+.task-list input:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.task-text { min-width: 0; }
+
+.task-text span {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.925rem;
+}
+
+.task-list .button { padding: 0.5rem; margin-right: -0.5rem; }
+
+.task-text .is-overdue,
+.stat-overdue {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.is-completed strong {
+  color: var(--text-soft);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+a.button { text-decoration: none; }
+#dashboard-tasks-more { margin-top: 0.5rem; }
+
+
+/* 9. POP-UPS AND FORMS */
 dialog {
   width: min(600px, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
@@ -503,7 +576,7 @@ dialog::backdrop {
 .field-error { color: var(--red); font-size: 0.9rem; }
 
 
-/* 9. SUCCESS MESSAGES */
+/* 10. SUCCESS MESSAGES */
 .message {
   position: fixed;
   bottom: 1.5rem;
@@ -528,7 +601,7 @@ dialog::backdrop {
 }
 
 
-/* 10. TABLET AND PHONE LAYOUTS
+/* 11. TABLET AND PHONE LAYOUTS
    Rules inside @media only apply when the screen is this narrow. */
 
 /* Tablets */

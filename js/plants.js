@@ -3,7 +3,7 @@
 //
 // The pattern used throughout this file:
 //   1. Change the "plants" list.
-//   2. Call updateGarden() to redraw the screen and save the list.
+//   2. Call updateGarden() to redraw the screen and save (see app.js).
 // ==========================================================
 
 const GROWTH_STAGES = [
@@ -38,15 +38,6 @@ function findPlant(plantId) {
 // "Tomato (Roma)", or just "Tomato" if there is no variety.
 function getPlantTitle(plant) {
   return plant.variety ? `${plant.name} (${plant.variety})` : plant.name;
-}
-
-// Call this after every change. The success message appears only if the
-// save really worked. If it didn't, storage.js shows a warning instead.
-function updateGarden(successMessage) {
-  renderPlants();
-  if (saveGarden()) {
-    showMessage(successMessage);
-  }
 }
 
 
@@ -257,10 +248,14 @@ function askToDeletePlant(plantId) {
   deletingPlantId = plantId;
   document.getElementById("delete-plant-name").textContent = getPlantTitle(findPlant(plantId));
 
-  // Warn if harvest records will be deleted along with the plant.
+  // Explain what happens to the harvests and tasks linked to this plant.
   const harvestCount = getPlantHarvests(plantId).length;
   document.getElementById("delete-plant-harvests").textContent =
     harvestCount > 0 ? `Harvest records that will also be deleted: ${harvestCount}.` : "";
+
+  const taskCount = tasks.filter((task) => task.plantId === plantId).length;
+  document.getElementById("delete-plant-tasks").textContent =
+    taskCount > 0 ? "Its tasks will stay on your list, without a plant." : "";
   deletePlantDialog.showModal();
 }
 
@@ -271,6 +266,13 @@ function deletePlant() {
   // its harvests, so no records are left without a plant.
   plants = plants.filter((plant) => plant.id !== deletingPlantId);
   harvests = harvests.filter((harvest) => harvest.plantId !== deletingPlantId);
+
+  // Tasks stay, but no longer point to the deleted plant.
+  tasks.forEach((task) => {
+    if (task.plantId === deletingPlantId) {
+      task.plantId = null;
+    }
+  });
 
   deletePlantDialog.close();
   updateGarden(`${title} deleted.`);
@@ -299,14 +301,22 @@ function loadSamplePlants() {
     { id: createId(), name: "Bean", variety: "Blue Lake", datePlanted: daysAgo(12), method: "Seed", location: "Trellis", stage: "Seedling", notes: "" },
   ];
 
-  const [tomato, pepper] = plants;
+  const [tomato, pepper, squash] = plants;
   harvests = [
     { id: createId(), plantId: tomato.id, date: daysAgo(3), quantity: 3, unit: "pounds", notes: "First good picking." },
     { id: createId(), plantId: pepper.id, date: daysAgo(9), quantity: 12, unit: "count", notes: "" },
     { id: createId(), plantId: pepper.id, date: daysAgo(2), quantity: 8, unit: "count", notes: "Made salsa." },
   ];
 
-  updateGarden("Sample plants loaded.");
+  // push adds to the list, so any tasks you already have are kept.
+  // daysAgo(-3) means three days from now.
+  tasks.push(
+    { id: createId(), name: "Check squash for pests", plantId: squash.id, dueDate: daysAgo(1), completed: false },
+    { id: createId(), name: "Water tomatoes", plantId: tomato.id, dueDate: daysAgo(0), completed: false },
+    { id: createId(), name: "Fertilize peppers", plantId: pepper.id, dueDate: daysAgo(-3), completed: false }
+  );
+
+  updateGarden("Samples loaded.");
 }
 
 

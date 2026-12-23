@@ -61,8 +61,7 @@
           </button>
         </div>
 
-        <!-- plants.js updates the first three numbers. Upcoming tasks stays
-             at 0 until we build tasks in Step 6. -->
+        <!-- plants.js updates the first three numbers, and tasks.js the last. -->
         <div class="stats">
           <div class="stat">
             <svg class="icon"><use href="#icon-sprout"></use></svg>
@@ -83,6 +82,7 @@
             <svg class="icon"><use href="#icon-calendar"></use></svg>
             <p class="stat-number" id="stat-tasks">0</p>
             <p class="stat-label">Upcoming tasks</p>
+            <p class="stat-overdue" id="stat-overdue" hidden></p>
           </div>
         </div>
 
@@ -101,10 +101,15 @@
           </div>
           <div>
             <h2>Upcoming tasks</h2>
-            <div class="empty-state">
+            <!-- tasks.js fills this with the next few tasks. -->
+            <div id="dashboard-tasks"></div>
+            <a id="dashboard-tasks-more" class="button button-quiet" href="#tasks" hidden></a>
+
+            <div id="dashboard-tasks-empty" class="empty-state">
               <svg class="icon"><use href="#icon-calendar"></use></svg>
-              <h3>No tasks due</h3>
-              <p>Upcoming and overdue jobs will show here. Tasks come in Step 6.</p>
+              <h3>Nothing to do</h3>
+              <p>Upcoming and overdue jobs show here.</p>
+              <a class="button button-outline" href="#tasks">Go to Tasks</a>
             </div>
           </div>
         </div>
@@ -112,14 +117,23 @@
 
       <!-- TASKS -->
       <section id="tasks" class="page" hidden>
-        <div class="page-header">
-          <h1>Tasks</h1>
-          <p>Watering, feeding, pruning and pest checks.</p>
+        <div class="page-header page-header-row">
+          <div>
+            <h1>Tasks</h1>
+            <p>Watering, feeding, pruning and pest checks.</p>
+          </div>
+          <button type="button" id="add-task" class="button button-primary">
+            <svg class="icon"><use href="#icon-plus"></use></svg>Add Task
+          </button>
         </div>
-        <div class="empty-state">
+
+        <!-- tasks.js fills this with overdue, upcoming and completed tasks. -->
+        <div id="task-groups"></div>
+
+        <div id="tasks-empty" class="empty-state">
           <svg class="icon"><use href="#icon-tasks"></use></svg>
           <h3>Your to-do list is empty</h3>
-          <p>You'll be able to add jobs like "Fertilize peppers" with a due date. Tasks come in Step 6.</p>
+          <p>Choose Add Task to plan a job, such as "Fertilize peppers".</p>
         </div>
       </section>
 
@@ -214,6 +228,7 @@
     <h2 id="delete-plant-title">Delete this plant?</h2>
     <p><strong id="delete-plant-name"></strong> will be removed from your garden. You can't undo this.</p>
     <p id="delete-plant-harvests"></p>
+    <p id="delete-plant-tasks"></p>
     <div class="dialog-actions">
       <button type="button" class="button button-quiet" data-close-dialog>Keep plant</button>
       <button type="button" id="confirm-delete-plant" class="button button-danger">Delete plant</button>
@@ -263,6 +278,44 @@
     </div>
   </dialog>
 
+  <!-- Add a task -->
+  <dialog id="task-form-dialog" aria-labelledby="task-form-title">
+    <form id="task-form" novalidate>
+      <h2 id="task-form-title">Add a task</h2>
+      <div class="form-grid">
+        <div class="field field-wide">
+          <label for="taskName">Task</label>
+          <input id="taskName" name="taskName" type="text" maxlength="100" placeholder="Water tomatoes" autocomplete="off" aria-describedby="taskName-error">
+          <p id="taskName-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="dueDate">Due date</label>
+          <input id="dueDate" name="dueDate" type="date" max="9999-12-31" aria-describedby="dueDate-error">
+          <p id="dueDate-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="taskPlant">Related plant <span>(optional)</span></label>
+          <!-- tasks.js fills in your plants. -->
+          <select id="taskPlant" name="taskPlant"></select>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="task-form-submit" class="button button-primary">Add task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete task confirmation -->
+  <dialog id="delete-task-dialog" class="dialog-small" aria-labelledby="delete-task-title">
+    <h2 id="delete-task-title">Delete this task?</h2>
+    <p><strong id="delete-task-name"></strong> will be removed from your list. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep task</button>
+      <button type="button" id="confirm-delete-task" class="button button-danger">Delete task</button>
+    </div>
+  </dialog>
+
   <!-- Success messages appear here. role="status" has screen readers say them. -->
   <p id="message" class="message" role="status"></p>
 
@@ -272,6 +325,7 @@
   <script src="js/storage.js"></script>
   <script src="js/plants.js"></script>
   <script src="js/harvests.js"></script>
+  <script src="js/tasks.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
