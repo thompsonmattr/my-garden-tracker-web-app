@@ -20,6 +20,7 @@
     <symbol id="icon-tasks" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></symbol>
     <symbol id="icon-notes" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/></symbol>
     <symbol id="icon-backup" viewBox="0 0 24 24"><path d="M12 4v11m-4-4l4 4 4-4M4 16v4h16v-4"/></symbol>
+    <symbol id="icon-plan" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h3v8H8zM15 8h1v3h-1zM15 15h1v1h-1z"/></symbol>
     <symbol id="icon-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6M9 14v3M15 14v3"/></symbol>
     <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
   </svg>
@@ -36,6 +37,7 @@
       <!-- Each link's href matches the id of a <section> below. -->
       <nav class="main-nav" aria-label="Main">
         <a class="nav-link" href="#dashboard"><svg class="icon"><use href="#icon-home"></use></svg>Dashboard</a>
+        <a class="nav-link" href="#plans"><svg class="icon"><use href="#icon-plan"></use></svg>Plans</a>
         <a class="nav-link" href="#tasks"><svg class="icon"><use href="#icon-tasks"></use></svg>Tasks</a>
         <a class="nav-link" href="#notes"><svg class="icon"><use href="#icon-notes"></use></svg>Notes</a>
         <a class="nav-link" href="#backup"><svg class="icon"><use href="#icon-backup"></use></svg>Backup</a>
@@ -108,6 +110,56 @@
               <h3>Nothing to do</h3>
               <p>Upcoming and overdue jobs show here.</p>
               <a class="button button-outline" href="#tasks">Go to Tasks</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GARDEN PLANS -->
+      <section id="plans" class="page" hidden>
+        <div class="page-header page-header-row">
+          <div>
+            <h1>Garden Plans</h1>
+            <p>Lay out the beds you have, and the ones you want.</p>
+          </div>
+          <button type="button" id="add-plan" class="button button-primary">
+            <svg class="icon"><use href="#icon-plus"></use></svg>New Plan
+          </button>
+        </div>
+
+        <div id="plans-empty" class="empty-state">
+          <svg class="icon"><use href="#icon-plan"></use></svg>
+          <h3>Design your garden</h3>
+          <p>Choose New Plan, enter the size of your space, then add raised beds, in-ground plots and containers.</p>
+        </div>
+
+        <!-- Everything below belongs to the plan that is open. -->
+        <div id="plan-view" hidden>
+          <div class="field filter-row plan-bar">
+            <label for="plan-picker">Plan</label>
+            <select id="plan-picker"></select>
+            <button type="button" id="edit-plan" class="button button-quiet">Edit plan</button>
+            <button type="button" id="delete-plan" class="button button-quiet button-danger-text">Delete plan</button>
+          </div>
+          <p id="plan-summary"></p>
+
+          <div class="plan-columns">
+            <div>
+              <!-- plans.js draws the areas inside plan-map. -->
+              <div class="plan-map-scroll">
+                <div id="plan-map" class="plan-map"></div>
+              </div>
+              <p class="map-key">Each square is 1 foot. Dashed outlines are beds you want.</p>
+            </div>
+            <div class="plan-side">
+              <button type="button" id="add-area" class="button button-primary">
+                <svg class="icon"><use href="#icon-plus"></use></svg>Add Bed or Space
+              </button>
+              <div id="area-panel" class="panel"></div>
+              <div id="area-list-section">
+                <h2>Beds and spaces</h2>
+                <ul id="area-list" class="area-list"></ul>
+              </div>
             </div>
           </div>
         </div>
@@ -400,6 +452,97 @@
     </div>
   </dialog>
 
+  <!-- Create or edit a plan -->
+  <dialog id="plan-form-dialog" aria-labelledby="plan-form-title">
+    <form id="plan-form" novalidate>
+      <h2 id="plan-form-title">Create a garden plan</h2>
+      <div class="form-grid">
+        <div class="field field-wide">
+          <label for="planName">Plan name</label>
+          <input id="planName" name="planName" type="text" maxlength="60" placeholder="Backyard 2027" autocomplete="off" aria-describedby="planName-error">
+          <p id="planName-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="planWidth">Garden width (feet)</label>
+          <input id="planWidth" name="planWidth" type="number" min="1" max="200" step="any" inputmode="decimal" value="20" aria-describedby="planWidth-error">
+          <p id="planWidth-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="planLength">Garden length (feet)</label>
+          <input id="planLength" name="planLength" type="number" min="1" max="200" step="any" inputmode="decimal" value="20" aria-describedby="planLength-error">
+          <p id="planLength-error" class="field-error"></p>
+        </div>
+      </div>
+      <p class="form-hint">Measure the whole space, including paths. An estimate is fine, and you can change it later.</p>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="plan-form-submit" class="button button-primary">Create plan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add or edit a bed or space -->
+  <dialog id="area-form-dialog" aria-labelledby="area-form-title">
+    <form id="area-form" novalidate>
+      <h2 id="area-form-title">Add a bed or space</h2>
+      <p id="area-added" class="dialog-subtitle" role="status"></p>
+      <div class="form-grid">
+        <!-- plans.js fills in the choices for both menus. -->
+        <div class="field">
+          <label for="areaType">Type</label>
+          <select id="areaType" name="areaType"></select>
+        </div>
+        <div class="field">
+          <label for="areaStatus">Do you have it yet?</label>
+          <select id="areaStatus" name="areaStatus"></select>
+        </div>
+        <div class="field">
+          <label for="areaWidth" id="area-width-label">Width, left to right (feet)</label>
+          <input id="areaWidth" name="areaWidth" type="number" min="0.5" step="any" inputmode="decimal" aria-describedby="areaWidth-error">
+          <p id="areaWidth-error" class="field-error"></p>
+        </div>
+        <div class="field" id="area-length-field">
+          <label for="areaLength">Length, top to bottom (feet)</label>
+          <input id="areaLength" name="areaLength" type="number" min="0.5" step="any" inputmode="decimal" aria-describedby="areaLength-error">
+          <p id="areaLength-error" class="field-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="areaName">Name <span>(optional)</span></label>
+          <input id="areaName" name="areaName" type="text" maxlength="40" placeholder="Tomato bed" autocomplete="off">
+        </div>
+        <div class="field field-wide">
+          <label for="areaNotes">Notes <span>(optional)</span></label>
+          <textarea id="areaNotes" name="areaNotes" rows="2" maxlength="500" placeholder="Full sun, 12 inches deep"></textarea>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="area-form-submit" class="button button-primary">Add to garden</button>
+        <!-- This comes second, so pressing Enter uses the main button above. -->
+        <button type="submit" id="area-form-another" class="button button-outline">Add another</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmations for plans and areas -->
+  <dialog id="delete-plan-dialog" class="dialog-small" aria-labelledby="delete-plan-title">
+    <h2 id="delete-plan-title">Delete this plan?</h2>
+    <p><strong id="delete-plan-name"></strong> and all its beds and spaces will be removed. Plants in My Garden are not affected. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep plan</button>
+      <button type="button" id="confirm-delete-plan" class="button button-danger">Delete plan</button>
+    </div>
+  </dialog>
+
+  <dialog id="delete-area-dialog" class="dialog-small" aria-labelledby="delete-area-title">
+    <h2 id="delete-area-title">Delete this bed or space?</h2>
+    <p><strong id="delete-area-name"></strong> will be removed from this plan. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep it</button>
+      <button type="button" id="confirm-delete-area" class="button button-danger">Delete</button>
+    </div>
+  </dialog>
+
   <!-- Success messages appear here. role="status" has screen readers say them. -->
   <p id="message" class="message" role="status"></p>
 
@@ -411,6 +554,7 @@
   <script src="js/harvests.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/notes.js"></script>
+  <script src="js/plans.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>

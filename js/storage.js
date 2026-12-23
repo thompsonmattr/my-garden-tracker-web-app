@@ -16,7 +16,8 @@ const STORAGE_KEY = "myGardenTracker";
 const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
 
 // Helps us upgrade old data if its layout ever changes.
-const GARDEN_VERSION = 1;
+// Version 2 added garden plans.
+const GARDEN_VERSION = 2;
 
 // Gathers everything into one bundle, for saving and for backups.
 function getGardenData() {
@@ -26,6 +27,7 @@ function getGardenData() {
     harvests: harvests,
     tasks: tasks,
     notes: notes,
+    plans: plans,
   };
 }
 
@@ -73,14 +75,15 @@ function loadGarden() {
   }
 }
 
-// Gardens saved by older versions have no harvests, tasks or notes. This
-// uses an empty list for anything missing.
+// Gardens saved by older versions have no harvests, tasks, notes or plans.
+// This uses an empty list for anything missing.
 function fillMissingLists(garden) {
   return {
     plants: garden.plants ?? [],
     harvests: garden.harvests ?? [],
     tasks: garden.tasks ?? [],
     notes: garden.notes ?? [],
+    plans: garden.plans ?? [],
   };
 }
 
@@ -93,17 +96,20 @@ function isValidGarden(garden) {
   if (!Array.isArray(garden?.plants)) {
     return false;
   }
-  // Missing harvests, tasks or notes are fine; fillMissingLists adds them.
+  // Missing lists are fine, except plants; fillMissingLists adds them.
   const savedHarvests = garden.harvests ?? [];
   const savedTasks = garden.tasks ?? [];
   const savedNotes = garden.notes ?? [];
+  const savedPlans = garden.plans ?? [];
   return garden.plants.every(isValidPlant)
     && Array.isArray(savedHarvests)
     && savedHarvests.every(isValidHarvest)
     && Array.isArray(savedTasks)
     && savedTasks.every(isValidTask)
     && Array.isArray(savedNotes)
-    && savedNotes.every(isValidNote);
+    && savedNotes.every(isValidNote)
+    && Array.isArray(savedPlans)
+    && savedPlans.every(isValidPlan);
 }
 
 function isDateText(text) {
@@ -146,6 +152,31 @@ function isValidNote(note) {
     && typeof note.text === "string"
     && isDateText(note.date)
     && NOTE_CATEGORIES.some((category) => category.value === note.category);
+}
+
+function isValidPlan(plan) {
+  return typeof plan?.id === "string"
+    && typeof plan.name === "string"
+    && isBetween(plan.width, 1, MAX_PLAN_FEET)
+    && isBetween(plan.length, 1, MAX_PLAN_FEET)
+    && Array.isArray(plan.areas)
+    && plan.areas.every(isValidArea);
+}
+
+function isValidArea(area) {
+  return typeof area?.id === "string"
+    && typeof area.name === "string"
+    && typeof area.notes === "string"
+    && AREA_TYPES.some((type) => type.value === area.type)
+    && AREA_STATUSES.some((status) => status.value === area.status)
+    && isBetween(area.x, 0, MAX_PLAN_FEET)
+    && isBetween(area.y, 0, MAX_PLAN_FEET)
+    && isBetween(area.width, MIN_AREA_FEET, MAX_PLAN_FEET)
+    && isBetween(area.length, MIN_AREA_FEET, MAX_PLAN_FEET);
+}
+
+function isBetween(number, lowest, highest) {
+  return Number.isFinite(number) && number >= lowest && number <= highest;
 }
 
 // Sets unreadable data aside, so the next save can't destroy it.

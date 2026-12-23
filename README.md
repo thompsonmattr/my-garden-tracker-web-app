@@ -27,6 +27,7 @@ personal garden records, so don't add it to this repository.
 | `js/harvests.js` | Harvest records and totals |
 | `js/tasks.js` | Garden to-do list |
 | `js/notes.js` | Garden Notes journal |
+| `js/plans.js` | Garden plans: lay out beds, plots and containers |
 | `js/backup.js` | Export and import |
 | `js/app.js` | Starts the app and switches between pages |
 
@@ -40,5 +41,8 @@ personal garden records, so don't add it to this repository.
 - [x] Step 6: Task tracker
 - [x] Step 7: Garden notes
 - [x] Step 8: Export and import
+- [x] Garden planner A: lay out beds and spaces
+- [ ] Garden planner B: crops and spacing
+- [ ] Garden planner C: connect plans to My Garden
 - [ ] Step 9: Polish and mobile
 - [ ] Step 10: Full test

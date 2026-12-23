@@ -18,10 +18,10 @@ const importDialog = document.getElementById("import-dialog");
 
 function isGardenEmpty(garden) {
   return garden.plants.length + garden.harvests.length
-    + garden.tasks.length + garden.notes.length === 0;
+    + garden.tasks.length + garden.notes.length + garden.plans.length === 0;
 }
 
-// "4 plants, 1 harvest, 3 tasks, 2 notes"
+// "4 plants, 1 harvest, 3 tasks, 2 notes, 1 plan"
 function describeGarden(garden) {
   const countText = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -30,6 +30,7 @@ function describeGarden(garden) {
     countText(garden.harvests.length, "harvest"),
     countText(garden.tasks.length, "task"),
     countText(garden.notes.length, "note"),
+    countText(garden.plans.length, "plan"),
   ].join(", ");
 }
 
@@ -143,6 +144,7 @@ function importGarden() {
   harvests = gardenToImport.harvests;
   tasks = gardenToImport.tasks;
   notes = gardenToImport.notes;
+  plans = gardenToImport.plans;
   gardenToImport = null;
 
   noteFilter.value = "all"; // So no imported notes are hidden.

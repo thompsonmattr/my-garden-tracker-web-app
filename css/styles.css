@@ -11,9 +11,10 @@
    8. Tasks
    9. Garden Notes
    10. Backup
-   11. Pop-ups and forms
-   12. Success messages
-   13. Tablet and phone layouts
+   11. Garden Plans
+   12. Pop-ups and forms
+   13. Success messages
+   14. Tablet and phone layouts
    ========================================================== */
 
 
@@ -546,7 +547,127 @@ a.button { text-decoration: none; }
 #import-warning { margin-top: 0.8rem; }
 
 
-/* 11. POP-UPS AND FORMS */
+/* 11. GARDEN PLANS */
+.plan-bar { flex-wrap: wrap; margin-bottom: 0.5rem; }
+.field.plan-bar select { max-width: 100%; }
+
+.plan-columns {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.plan-columns > * { min-width: 0; }
+
+/* Very large gardens scroll inside this box instead of shrinking away. */
+.plan-map-scroll {
+  overflow: auto;
+  padding: 4px; /* Room for the outline of a selected bed. */
+}
+
+/* plans.js sets --garden-width and --garden-length, in feet. The map is as
+   wide as it can be without being taller than the screen, but never less
+   than 8 pixels per foot. */
+.plan-map {
+  position: relative;
+  width: max(
+    calc(var(--garden-width) * 8px),
+    min(100%, calc(75vh * var(--garden-width) / var(--garden-length)))
+  );
+  aspect-ratio: var(--garden-width) / var(--garden-length);
+  background-color: #f1f4e6;
+  /* Two sets of thin lines make the 1 foot grid. */
+  background-image:
+    linear-gradient(to right, #d8dfc8 1px, transparent 1px),
+    linear-gradient(to bottom, #d8dfc8 1px, transparent 1px);
+  background-size: calc(100% / var(--garden-width)) calc(100% / var(--garden-length));
+  outline: 2px solid #9aa88c;
+}
+
+.map-area {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #7d5a30;
+  border-radius: 4px;
+  background: #dfc39a;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: grab;
+}
+
+.map-area span {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Hide names that don't fit, such as on a small pot. The list has them all. */
+.map-area { container-type: size; }
+
+@container (max-width: 45px) or (max-height: 14px) {
+  .map-area span { display: none; }
+}
+
+.map-area.is-ground { border-color: #4f7440; background: #bdd3a6; }
+.map-area.is-container { border-color: #9c4f2e; border-radius: 50%; background: #ebbda3; }
+.map-area.is-other { border-color: #7b7b74; background: #dedcd3; }
+.map-area.is-want { border-style: dashed; opacity: 0.85; }
+.map-area.is-overlapping { border-color: var(--red); }
+
+.map-area.is-selected {
+  z-index: 1;
+  outline: 3px solid var(--green-dark);
+  outline-offset: 1px;
+  touch-action: none; /* Lets a finger drag this bed without scrolling. */
+}
+
+.map-key {
+  margin-top: 0.5rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.plan-side { display: grid; gap: 1.25rem; }
+.plan-side .panel { padding: 1.1rem; }
+
+.move-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 0.3rem;
+}
+
+.move-buttons .button { padding: 0; }
+.move-up, .move-down { grid-column: 2; }
+.move-left { grid-column: 1; }
+.move-right { grid-column: 3; }
+
+.area-actions { display: flex; flex-wrap: wrap; margin-left: -0.7rem; }
+.area-actions .button { padding: 0.5rem 0.7rem; }
+
+.area-list { margin: 0; padding: 0; list-style: none; }
+
+.area-list .button {
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.area-list span { color: var(--text-soft); font-weight: 400; text-align: right; }
+
+.form-hint { margin-top: 0.9rem; color: var(--text-soft); }
+
+
+/* 12. POP-UPS AND FORMS */
 dialog {
   width: min(600px, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
@@ -579,6 +700,9 @@ dialog::backdrop {
 #plant-details .stage { margin: 1.1rem 0; }
 #plant-details h3 { margin-top: 1.25rem; }
 #plant-details .harvest-button { margin-top: 0.75rem; }
+
+#area-form-another { order: -1; } /* Shown to the left of the main button. */
+.dialog-subtitle:empty { display: none; }
 
 .dialog-subtitle {
   margin: -0.7rem 0 1.1rem;
@@ -655,7 +779,7 @@ dialog::backdrop {
 .field-error { color: var(--red); font-size: 0.9rem; }
 
 
-/* 12. SUCCESS MESSAGES */
+/* 13. SUCCESS MESSAGES */
 .message {
   position: fixed;
   bottom: 1.5rem;
@@ -680,7 +804,7 @@ dialog::backdrop {
 }
 
 
-/* 13. TABLET AND PHONE LAYOUTS
+/* 14. TABLET AND PHONE LAYOUTS
    Rules inside @media only apply when the screen is this narrow. */
 
 /* Tablets */
@@ -688,7 +812,8 @@ dialog::backdrop {
   .app { grid-template-columns: 210px 1fr; }
   .content { padding: 2rem 1.5rem; }
   .stats { grid-template-columns: repeat(2, 1fr); }
-  .dashboard-columns { grid-template-columns: 1fr; }
+  .dashboard-columns,
+  .plan-columns { grid-template-columns: 1fr; }
 }
 
 /* Phones: the menu becomes a bar along the bottom, within thumb reach. */

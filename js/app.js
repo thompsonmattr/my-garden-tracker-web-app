@@ -1,7 +1,7 @@
 // ==========================================================
 // app.js: starts the app and handles moving between pages.
 //
-// All four pages already exist in index.html. We show one and
+// All the pages already exist in index.html. We show one and
 // hide the rest, so the browser never has to load a new page.
 // ==========================================================
 
@@ -54,6 +54,7 @@ function openSavedGarden() {
   harvests = garden.harvests;
   tasks = garden.tasks;
   notes = garden.notes;
+  plans = garden.plans;
   renderGarden();
 }
 
@@ -62,14 +63,16 @@ function renderGarden() {
   renderPlants();
   renderTasks();
   renderNotes();
+  renderPlans();
   renderBackup();
 }
 
 // Call this after every change. The success message appears only if the
 // save really worked. If it didn't, storage.js shows a warning instead.
+// Leave the message out for tiny changes, such as moving a bed.
 function updateGarden(successMessage) {
   renderGarden();
-  if (saveGarden()) {
+  if (saveGarden() && successMessage) {
     showMessage(successMessage);
   }
 }
