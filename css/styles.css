@@ -165,13 +165,6 @@ button:focus-visible {
   color: var(--green-dark);
 }
 
-.sidebar-place {
-  margin-top: auto; /* Pushes this line to the bottom of the menu. */
-  padding: 0 0.9rem;
-  color: var(--text-soft);
-  font-size: 0.875rem;
-}
-
 .content {
   width: 100%;
   max-width: 1200px;
@@ -709,8 +702,6 @@ dialog::backdrop {
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
-
-  .sidebar-place { display: none; }
 
   .main-nav {
     position: fixed;

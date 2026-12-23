@@ -20,7 +20,7 @@ function getToday() {
 }
 
 // Turns "2026-03-14" back into a Date. We split it up ourselves because
-// new Date("2026-03-14") uses London time, which is the day before in Texas.
+// new Date("2026-03-14") uses London time, which is the day before in the US.
 function fromDateText(dateText) {
   const [year, month, day] = dateText.split("-").map(Number);
   return new Date(year, month - 1, day);
