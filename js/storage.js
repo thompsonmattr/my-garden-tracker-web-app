@@ -1,0 +1,123 @@
+// ==========================================================
+// storage.js: saves your garden and loads it again.
+//
+// This is the only file that talks to localStorage. If we move to an
+// online database one day, most of the work will happen here.
+//
+// localStorage can only hold text, so we convert both ways:
+//   JSON.stringify  turns our data into text for saving
+//   JSON.parse      turns saved text back into data
+// ==========================================================
+
+// The label our data is filed under in the browser.
+const STORAGE_KEY = "myGardenTracker";
+
+// If saved data can't be read, we set a copy aside under this label.
+const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
+
+// Saves everything. Returns true if it worked, or false if it didn't.
+function saveGarden() {
+  const garden = {
+    version: 1, // Helps us upgrade old data if its layout ever changes.
+    plants: plants,
+    harvests: harvests,
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(garden));
+    hideStorageWarning();
+    return true;
+  } catch (error) {
+    // This happens if storage is full or blocked by the browser.
+    console.error("Could not save the garden:", error);
+    showStorageWarning("Your latest change was not saved. Browser storage may be full or turned off, so the change will be lost when you close this page.");
+    return false;
+  }
+}
+
+// Returns the saved garden, or an empty one if nothing is saved.
+function loadGarden() {
+  const emptyGarden = { plants: [], harvests: [] };
+  let savedText;
+
+  try {
+    savedText = localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not open browser storage:", error);
+    showStorageWarning("This browser is blocking storage, so your garden can't be saved here. Private browsing can cause this.");
+    return emptyGarden;
+  }
+
+  if (savedText === null) {
+    return emptyGarden; // First visit: nothing has been saved yet.
+  }
+
+  try {
+    const garden = JSON.parse(savedText);
+    if (!isValidGarden(garden)) {
+      throw new Error("The saved data is missing information.");
+    }
+    // Gardens saved before Step 5 have no harvests. This fills in an empty
+    // list for anything missing, then puts the saved data on top.
+    return { ...emptyGarden, ...garden };
+  } catch (error) {
+    console.error("Could not read the saved garden:", error);
+    keepDamagedCopy(savedText);
+    return emptyGarden;
+  }
+}
+
+// Checks that saved data has the information the app needs.
+function isValidGarden(garden) {
+  if (!Array.isArray(garden?.plants)) {
+    return false;
+  }
+  const savedHarvests = garden.harvests ?? []; // Missing is fine; see above.
+  return garden.plants.every(isValidPlant)
+    && Array.isArray(savedHarvests)
+    && savedHarvests.every(isValidHarvest);
+}
+
+function isDateText(text) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(text); // Looks like 2026-03-14
+}
+
+function isValidPlant(plant) {
+  return typeof plant?.id === "string"
+    && typeof plant.name === "string"
+    && isDateText(plant.datePlanted)
+    && GROWTH_STAGES.includes(plant.stage);
+}
+
+function isValidHarvest(harvest) {
+  return typeof harvest?.id === "string"
+    && typeof harvest.plantId === "string"
+    && isDateText(harvest.date)
+    && typeof harvest.quantity === "number"
+    && HARVEST_UNITS.some((unit) => unit.value === harvest.unit);
+}
+
+// Sets unreadable data aside, so the next save can't destroy it.
+function keepDamagedCopy(savedText) {
+  try {
+    localStorage.setItem(DAMAGED_COPY_KEY, savedText);
+    showStorageWarning("Your saved garden couldn't be read, so the app started empty. A copy of the old data was kept in this browser.");
+  } catch (error) {
+    console.error("Could not keep a copy:", error);
+    showStorageWarning("Your saved garden couldn't be read, and a copy couldn't be made. Adding a plant now will replace the old data.");
+  }
+}
+
+
+// ---------- Warning at the top of the page ----------
+// Unlike success messages, this stays until the problem is fixed.
+
+function showStorageWarning(text) {
+  const warning = document.getElementById("storage-warning");
+  warning.textContent = text;
+  warning.hidden = false;
+}
+
+function hideStorageWarning() {
+  document.getElementById("storage-warning").hidden = true;
+}

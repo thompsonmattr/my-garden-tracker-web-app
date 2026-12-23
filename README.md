@@ -1,1 +1,37 @@
-# my-garden-tracker-web-app
+# My Garden Tracker
+
+A simple web app for keeping track of a backyard vegetable garden.
+
+## How to open it
+
+Double-click `index.html`. It opens in your web browser. Nothing to install.
+
+## Where your data lives
+
+Your garden is saved in the browser you use to open the app, on that computer
+only. Clearing the browser's site data erases it.
+
+## What each file does
+
+| File | Job |
+|---|---|
+| `index.html` | The structure of the page |
+| `css/styles.css` | Colors, spacing and phone/tablet layouts |
+| `js/helpers.js` | Small shared tools for dates and messages |
+| `js/storage.js` | Saves your garden in the browser and loads it |
+| `js/plants.js` | Add, view, edit and delete plants |
+| `js/harvests.js` | Harvest records and totals |
+| `js/app.js` | Starts the app and switches between pages |
+
+## Progress
+
+- [x] Step 1: Plan
+- [x] Step 2: Basic layout
+- [x] Step 3: Add, edit and delete plants
+- [x] Step 4: Save data in the browser
+- [x] Step 5: Harvest tracker
+- [ ] Step 6: Task tracker
+- [ ] Step 7: Garden notes
+- [ ] Step 8: Export and import
+- [ ] Step 9: Polish and mobile
+- [ ] Step 10: Full test

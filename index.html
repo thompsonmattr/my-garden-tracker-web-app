@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- This line makes the page fit phone screens instead of looking zoomed out. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Garden Tracker</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ICONS
+       Each <symbol> is a small drawing. We define them once here, then
+       reuse them anywhere with <use href="#icon-name">. -->
+  <svg class="icon-library" aria-hidden="true">
+    <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-12 15-2 0-3-1-3-1Zm0 0c2-4 5-7 9-9"/></symbol>
+    <symbol id="icon-sprout" viewBox="0 0 24 24"><path d="M12 21v-9m0 0c0-4-3-6-8-6 0 4 3 6 8 6Zm0-2c0-4 3-6 8-6 0 4-3 6-8 6Z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="icon-tasks" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></symbol>
+    <symbol id="icon-notes" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/></symbol>
+    <symbol id="icon-backup" viewBox="0 0 24 24"><path d="M12 4v11m-4-4l4 4 4-4M4 16v4h16v-4"/></symbol>
+    <symbol id="icon-basket" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6M9 14v3M15 14v3"/></symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+  </svg>
+
+  <div class="app">
+
+    <!-- SIDEBAR: on phones, CSS moves the menu to the bottom of the screen. -->
+    <header class="sidebar">
+      <a class="brand" href="#dashboard">
+        <span class="brand-mark"><svg class="icon"><use href="#icon-leaf"></use></svg></span>
+        <span>My Garden Tracker</span>
+      </a>
+
+      <!-- Each link's href matches the id of a <section> below. -->
+      <nav class="main-nav" aria-label="Main">
+        <a class="nav-link" href="#dashboard"><svg class="icon"><use href="#icon-home"></use></svg>Dashboard</a>
+        <a class="nav-link" href="#tasks"><svg class="icon"><use href="#icon-tasks"></use></svg>Tasks</a>
+        <a class="nav-link" href="#notes"><svg class="icon"><use href="#icon-notes"></use></svg>Notes</a>
+        <a class="nav-link" href="#backup"><svg class="icon"><use href="#icon-backup"></use></svg>Backup</a>
+      </nav>
+
+      <p class="sidebar-place">The Colony, Texas</p>
+    </header>
+
+    <main class="content">
+
+      <!-- storage.js shows this only if saving or loading goes wrong. -->
+      <p id="storage-warning" class="notice" role="alert" hidden></p>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="page">
+        <div class="page-header page-header-row">
+          <div>
+            <p id="today-date" class="page-date"></p>
+            <h1>Dashboard</h1>
+          </div>
+          <button type="button" id="add-plant" class="button button-primary">
+            <svg class="icon"><use href="#icon-plus"></use></svg>Add Plant
+          </button>
+        </div>
+
+        <!-- plants.js updates the first three numbers. Upcoming tasks stays
+             at 0 until we build tasks in Step 6. -->
+        <div class="stats">
+          <div class="stat">
+            <svg class="icon"><use href="#icon-sprout"></use></svg>
+            <p class="stat-number" id="stat-active-plants">0</p>
+            <p class="stat-label">Active plants</p>
+          </div>
+          <div class="stat">
+            <svg class="icon"><use href="#icon-leaf"></use></svg>
+            <p class="stat-number" id="stat-varieties">0</p>
+            <p class="stat-label">Varieties</p>
+          </div>
+          <div class="stat">
+            <svg class="icon"><use href="#icon-basket"></use></svg>
+            <p class="stat-number" id="stat-harvests">0</p>
+            <p class="stat-label">Harvests recorded</p>
+          </div>
+          <div class="stat">
+            <svg class="icon"><use href="#icon-calendar"></use></svg>
+            <p class="stat-number" id="stat-tasks">0</p>
+            <p class="stat-label">Upcoming tasks</p>
+          </div>
+        </div>
+
+        <div class="dashboard-columns">
+          <div>
+            <h2>My Garden</h2>
+            <!-- plants.js fills this with one card per plant. -->
+            <div id="plant-list" class="plant-list" hidden></div>
+
+            <div id="plants-empty" class="empty-state">
+              <svg class="icon"><use href="#icon-sprout"></use></svg>
+              <h3>Nothing planted yet</h3>
+              <p>Choose Add Plant to create your first card, or look around with a few samples.</p>
+              <button type="button" id="load-samples" class="button button-outline">Load sample plants</button>
+            </div>
+          </div>
+          <div>
+            <h2>Upcoming tasks</h2>
+            <div class="empty-state">
+              <svg class="icon"><use href="#icon-calendar"></use></svg>
+              <h3>No tasks due</h3>
+              <p>Upcoming and overdue jobs will show here. Tasks come in Step 6.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="tasks" class="page" hidden>
+        <div class="page-header">
+          <h1>Tasks</h1>
+          <p>Watering, feeding, pruning and pest checks.</p>
+        </div>
+        <div class="empty-state">
+          <svg class="icon"><use href="#icon-tasks"></use></svg>
+          <h3>Your to-do list is empty</h3>
+          <p>You'll be able to add jobs like "Fertilize peppers" with a due date. Tasks come in Step 6.</p>
+        </div>
+      </section>
+
+      <!-- GARDEN NOTES -->
+      <section id="notes" class="page" hidden>
+        <div class="page-header">
+          <h1>Garden Notes</h1>
+          <p>What you notice this season, saved for the next one.</p>
+        </div>
+        <div class="empty-state">
+          <svg class="icon"><use href="#icon-notes"></use></svg>
+          <h3>No notes yet</h3>
+          <p>This is the place for weather, pests, fertilizer and lessons learned. Notes come in Step 7.</p>
+        </div>
+      </section>
+
+      <!-- BACKUP -->
+      <section id="backup" class="page" hidden>
+        <div class="page-header">
+          <h1>Backup</h1>
+          <p>Keep a safe copy of your garden records.</p>
+        </div>
+        <div class="empty-state">
+          <svg class="icon"><use href="#icon-backup"></use></svg>
+          <h3>Nothing to back up yet</h3>
+          <p>You'll be able to download your garden as a file and restore it later. Backup comes in Step 8.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- POP-UPS
+       A <dialog> stays hidden until JavaScript opens it. Any button with
+       data-close-dialog closes the pop-up it sits in (see app.js). -->
+
+  <!-- Add or edit a plant -->
+  <dialog id="plant-form-dialog" aria-labelledby="plant-form-title">
+    <!-- novalidate turns off the browser's own messages so we can show ours. -->
+    <form id="plant-form" novalidate>
+      <h2 id="plant-form-title">Add a plant</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="plantName">Plant name</label>
+          <input id="plantName" name="plantName" type="text" maxlength="60" placeholder="Tomato" autocomplete="off" aria-describedby="plantName-error">
+          <p id="plantName-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="variety">Variety <span>(optional)</span></label>
+          <input id="variety" name="variety" type="text" maxlength="60" placeholder="Roma" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="datePlanted">Date planted</label>
+          <input id="datePlanted" name="datePlanted" type="date" aria-describedby="datePlanted-error">
+          <p id="datePlanted-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="method">Planting method</label>
+          <select id="method" name="method">
+            <option>Seed</option>
+            <option>Transplant</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="location">Garden location <span>(optional)</span></label>
+          <input id="location" name="location" type="text" maxlength="60" placeholder="Raised bed 1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="stage">Growth stage</label>
+          <!-- plants.js fills in the choices. -->
+          <select id="stage" name="stage"></select>
+        </div>
+        <div class="field field-wide">
+          <label for="notes-box">Notes <span>(optional)</span></label>
+          <textarea id="notes-box" name="notes" rows="3" maxlength="1000"></textarea>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="plant-form-submit" class="button button-primary">Add plant</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Plant details: plants.js fills this in when it opens. -->
+  <dialog id="plant-details-dialog" aria-labelledby="plant-details-title">
+    <div id="plant-details"></div>
+  </dialog>
+
+  <!-- Delete confirmation -->
+  <dialog id="delete-plant-dialog" class="dialog-small" aria-labelledby="delete-plant-title">
+    <h2 id="delete-plant-title">Delete this plant?</h2>
+    <p><strong id="delete-plant-name"></strong> will be removed from your garden. You can't undo this.</p>
+    <p id="delete-plant-harvests"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep plant</button>
+      <button type="button" id="confirm-delete-plant" class="button button-danger">Delete plant</button>
+    </div>
+  </dialog>
+
+  <!-- Record a harvest -->
+  <dialog id="harvest-form-dialog" aria-labelledby="harvest-form-title">
+    <form id="harvest-form" novalidate>
+      <h2 id="harvest-form-title">Record a harvest</h2>
+      <p id="harvest-plant-name" class="dialog-subtitle"></p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="0" step="any" inputmode="decimal" aria-describedby="quantity-error">
+          <p id="quantity-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="unit">Unit</label>
+          <!-- harvests.js fills in the choices. -->
+          <select id="unit" name="unit"></select>
+        </div>
+        <div class="field">
+          <label for="harvestDate">Harvest date</label>
+          <input id="harvestDate" name="harvestDate" type="date" aria-describedby="harvestDate-error">
+          <p id="harvestDate-error" class="field-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="harvestNotes">Notes <span>(optional)</span></label>
+          <textarea id="harvestNotes" name="harvestNotes" rows="2" maxlength="500"></textarea>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="harvest-form-submit" class="button button-primary">Record harvest</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete harvest confirmation -->
+  <dialog id="delete-harvest-dialog" class="dialog-small" aria-labelledby="delete-harvest-title">
+    <h2 id="delete-harvest-title">Delete this harvest?</h2>
+    <p><strong id="delete-harvest-name"></strong> will be removed from this plant's history and totals. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep harvest</button>
+      <button type="button" id="confirm-delete-harvest" class="button button-danger">Delete harvest</button>
+    </div>
+  </dialog>
+
+  <!-- Success messages appear here. role="status" has screen readers say them. -->
+  <p id="message" class="message" role="status"></p>
+
+  <!-- JavaScript loads last, so the page above already exists when it runs.
+       Order matters: helpers first, because the other files use them. -->
+  <script src="js/helpers.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/plants.js"></script>
+  <script src="js/harvests.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
