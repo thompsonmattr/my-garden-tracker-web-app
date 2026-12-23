@@ -150,6 +150,12 @@
                 <div id="plan-map" class="plan-map"></div>
               </div>
               <p class="map-key">Each square is 1 foot. Dashed outlines are beds you want.</p>
+
+              <div id="shopping-section" class="shopping" hidden>
+                <h2>Seeds and plants you need</h2>
+                <ul id="shopping-list" class="shopping-list"></ul>
+                <p class="map-key">For every bed in this plan, including wanted ones. Seed counts allow 2 per spot.</p>
+              </div>
             </div>
             <div class="plan-side">
               <button type="button" id="add-area" class="button button-primary">
@@ -160,6 +166,28 @@
                 <h2>Beds and spaces</h2>
                 <ul id="area-list" class="area-list"></ul>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- One bed, opened with "Plan crops". See beds.js. -->
+        <div id="bed-view" hidden>
+          <button type="button" id="close-bed" class="button button-outline">← Back to garden</button>
+          <h2 id="bed-title" class="bed-title"></h2>
+          <p id="bed-summary" class="plant-variety"></p>
+          <p id="bed-warning" class="notice bed-warning" role="status" hidden></p>
+
+          <div class="plan-columns">
+            <div>
+              <p id="bed-hint" class="bed-hint"></p>
+              <div id="bed-diagram" class="bed-diagram"></div>
+            </div>
+            <div class="plan-side">
+              <button type="button" id="add-crop" class="button button-primary">
+                <svg class="icon"><use href="#icon-plus"></use></svg>Add Crop
+              </button>
+              <ul id="crop-list" class="crop-list"></ul>
+              <p class="map-key">Suggested spacing is based on Texas A&amp;M AgriLife and NC State Extension guides. Check your seed packet, and edit any crop to match it.</p>
             </div>
           </div>
         </div>
@@ -490,7 +518,8 @@
         <!-- plans.js fills in the choices for both menus. -->
         <div class="field">
           <label for="areaType">Type</label>
-          <select id="areaType" name="areaType"></select>
+          <select id="areaType" name="areaType" aria-describedby="areaType-error"></select>
+          <p id="areaType-error" class="field-error"></p>
         </div>
         <div class="field">
           <label for="areaStatus">Do you have it yet?</label>
@@ -524,7 +553,57 @@
     </form>
   </dialog>
 
-  <!-- Delete confirmations for plans and areas -->
+  <!-- Add or edit a crop in a bed -->
+  <dialog id="crop-form-dialog" aria-labelledby="crop-form-title">
+    <form id="crop-form" novalidate>
+      <h2 id="crop-form-title">Add a crop</h2>
+      <div class="form-grid">
+        <!-- beds.js fills in the choices for both menus. -->
+        <div class="field">
+          <label for="cropChoice">Crop</label>
+          <select id="cropChoice" name="cropChoice"></select>
+        </div>
+        <div class="field" id="crop-name-field" hidden>
+          <label for="cropName">Crop name</label>
+          <input id="cropName" name="cropName" type="text" maxlength="60" placeholder="Basil" autocomplete="off" aria-describedby="cropName-error">
+          <p id="cropName-error" class="field-error"></p>
+        </div>
+        <div class="field">
+          <label for="cropVariety">Variety <span>(optional)</span></label>
+          <input id="cropVariety" name="cropVariety" type="text" maxlength="60" placeholder="Roma" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cropStart">Start from</label>
+          <select id="cropStart" name="cropStart"></select>
+        </div>
+        <div class="field">
+          <label for="cropSpacing">Between plants (inches)</label>
+          <input id="cropSpacing" name="cropSpacing" type="number" min="1" step="any" inputmode="decimal" aria-describedby="cropSpacing-error">
+          <p id="cropSpacing-error" class="field-error"></p>
+        </div>
+        <div class="field" id="crop-row-spacing-field">
+          <label for="cropRowSpacing">Between rows (inches)</label>
+          <input id="cropRowSpacing" name="cropRowSpacing" type="number" min="1" step="any" inputmode="decimal" aria-describedby="cropRowSpacing-error">
+          <p id="cropRowSpacing-error" class="field-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+        <button type="submit" id="crop-form-submit" class="button button-primary">Add crop</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmations for crops, plans and areas -->
+  <dialog id="delete-crop-dialog" class="dialog-small" aria-labelledby="delete-crop-title">
+    <h2 id="delete-crop-title">Remove this crop?</h2>
+    <p><strong id="delete-crop-name"></strong> will be removed from this bed's plan. You can't undo this.</p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Keep crop</button>
+      <button type="button" id="confirm-delete-crop" class="button button-danger">Remove crop</button>
+    </div>
+  </dialog>
+
   <dialog id="delete-plan-dialog" class="dialog-small" aria-labelledby="delete-plan-title">
     <h2 id="delete-plan-title">Delete this plan?</h2>
     <p><strong id="delete-plan-name"></strong> and all its beds and spaces will be removed. Plants in My Garden are not affected. You can't undo this.</p>
@@ -554,7 +633,9 @@
   <script src="js/harvests.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/notes.js"></script>
+  <script src="js/crops.js"></script>
   <script src="js/plans.js"></script>
+  <script src="js/beds.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>

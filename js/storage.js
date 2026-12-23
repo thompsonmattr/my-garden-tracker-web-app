@@ -16,8 +16,8 @@ const STORAGE_KEY = "myGardenTracker";
 const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
 
 // Helps us upgrade old data if its layout ever changes.
-// Version 2 added garden plans.
-const GARDEN_VERSION = 2;
+// Version 2 added garden plans, and version 3 added crops in them.
+const GARDEN_VERSION = 3;
 
 // Gathers everything into one bundle, for saving and for backups.
 function getGardenData() {
@@ -78,6 +78,12 @@ function loadGarden() {
 // Gardens saved by older versions have no harvests, tasks, notes or plans.
 // This uses an empty list for anything missing.
 function fillMissingLists(garden) {
+  garden.plans?.forEach((plan) => {
+    plan.areas.forEach((area) => {
+      area.crops ??= []; // "??=" sets a value only if there isn't one yet.
+    });
+  });
+
   return {
     plants: garden.plants ?? [],
     harvests: garden.harvests ?? [],
@@ -172,7 +178,23 @@ function isValidArea(area) {
     && isBetween(area.x, 0, MAX_PLAN_FEET)
     && isBetween(area.y, 0, MAX_PLAN_FEET)
     && isBetween(area.width, MIN_AREA_FEET, MAX_PLAN_FEET)
-    && isBetween(area.length, MIN_AREA_FEET, MAX_PLAN_FEET);
+    && isBetween(area.length, MIN_AREA_FEET, MAX_PLAN_FEET)
+    && Array.isArray(area.crops ?? [])
+    && (area.crops ?? []).every(isValidCrop);
+}
+
+function isValidCrop(crop) {
+  const isWholeNumber = (number) => Number.isInteger(number) && number >= 0;
+  return typeof crop?.id === "string"
+    && typeof crop.name === "string"
+    && typeof crop.variety === "string"
+    && CROP_STARTS.some((start) => start.value === crop.start)
+    && isBetween(crop.spacing, MIN_SPACING, MAX_SPACING)
+    && isBetween(crop.rowSpacing, MIN_SPACING, MAX_SPACING)
+    && Number.isInteger(crop.amount)
+    && isBetween(crop.amount, 1, MAX_CROP_AMOUNT)
+    && Array.isArray(crop.squares)
+    && crop.squares.every((square) => isWholeNumber(square?.col) && isWholeNumber(square.row));
 }
 
 function isBetween(number, lowest, highest) {

@@ -130,9 +130,16 @@ function renderPlans() {
   }
   const plan = getCurrentPlan();
 
+  // Show one of three things: the empty message, one bed, or the garden.
+  const bed = plan ? getOpenBed() : undefined;
   document.getElementById("plans-empty").hidden = Boolean(plan);
-  document.getElementById("plan-view").hidden = !plan;
+  document.getElementById("bed-view").hidden = !bed;
+  document.getElementById("plan-view").hidden = !plan || Boolean(bed);
   if (!plan) {
+    return;
+  }
+  if (bed) {
+    renderBed(bed); // See beds.js
     return;
   }
 
@@ -145,6 +152,7 @@ function renderPlans() {
   renderPlanMap(plan);
   renderAreaPanel(plan);
   renderAreaList(plan);
+  renderShoppingList(plan); // See beds.js
 }
 
 // "20 × 30 ft garden. Growing space: 64 sq ft now, 32 sq ft wanted."
@@ -177,6 +185,10 @@ function createMapArea(area, plan) {
   if (area.id === selectedAreaId) classes.push("is-selected");
   if (findOverlaps(area, plan).length > 0) classes.push("is-overlapping");
 
+  const cropNames = area.crops.length > 0
+    ? `<small>${escapeHtml(area.crops.map((crop) => crop.name).join(", "))}</small>`
+    : "";
+
   const percent = (feet, total) => `${(feet / total) * 100}%`;
   const label = `${area.name}, ${getAreaType(area).label}, ${describeSize(area)}, `
     + `${area.x} ft from the left, ${area.y} ft from the top`;
@@ -186,7 +198,7 @@ function createMapArea(area, plan) {
       aria-label="${escapeHtml(label)}" aria-pressed="${area.id === selectedAreaId}"
       style="left: ${percent(area.x, plan.width)}; top: ${percent(area.y, plan.length)};
         width: ${percent(area.width, plan.width)}; height: ${percent(area.length, plan.length)}">
-      <span>${escapeHtml(area.name)}</span>
+      <span>${escapeHtml(area.name)}${cropNames}</span>
     </button>`;
 }
 
@@ -208,6 +220,11 @@ function renderAreaPanel(plan) {
     ? `<p class="field-error">Overlaps with ${overlaps.join(", ")}.</p>`
     : "";
   const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
+  const crowding = getCrowdingWarning(area);
+  const crops = getAreaType(area).growing
+    ? `<p><strong>Crops:</strong> ${escapeHtml(describeCrops(area) || "none yet")}</p>
+       <button type="button" class="button button-primary" data-area-action="crops">Plan crops</button>`
+    : "";
   const actionButton = (action, label, style = "button-quiet") =>
     `<button type="button" class="button ${style}" data-area-action="${action}">${label}</button>`;
   const moveButton = (direction, arrow) =>
@@ -218,7 +235,9 @@ function renderAreaPanel(plan) {
     <h2>${escapeHtml(area.name)}</h2>
     <p class="plant-variety">${getAreaType(area).label}, ${describeSize(area)}. ${status}.</p>
     ${warning}
+    ${crowding ? `<p class="field-error">${crowding}</p>` : ""}
     ${notes}
+    ${crops}
     <p>Drag it on the map, or use the arrows to move it half a foot.</p>
     <div class="move-buttons">
       ${moveButton("up", "↑")}
@@ -349,6 +368,7 @@ function handleAreaAction(action) {
     moveSelectedArea(...MOVES[action]);
     focusOn(`[data-area-action="${action}"]`);
   }
+  if (action === "crops") openBed(selectedAreaId);
   if (action === "edit") openAreaForm(selectedAreaId);
   if (action === "turn") turnSelectedArea();
   if (action === "copy") copySelectedArea();
@@ -366,6 +386,10 @@ function turnSelectedArea() {
   }
 
   [area.width, area.length] = [area.length, area.width];
+  // Turn the planted squares too, by swapping columns and rows.
+  area.crops.forEach((crop) => {
+    crop.squares = crop.squares.map(({ col, row }) => ({ col: row, row: col }));
+  });
   area.x = keepInside(area.x, area.width, plan.width);
   area.y = keepInside(area.y, area.length, plan.length);
   updateGarden();
@@ -375,7 +399,12 @@ function turnSelectedArea() {
 function copySelectedArea() {
   const plan = getCurrentPlan();
   const original = findArea(selectedAreaId);
-  const copy = { ...original, id: createId(), name: createAreaName(original.type, plan) };
+  // structuredClone copies the crops too. With { ...original }, both beds
+  // would share one list, and changing one would change the other.
+  const copy = structuredClone(original);
+  copy.id = createId();
+  copy.name = createAreaName(original.type, plan);
+  copy.crops.forEach((crop) => { crop.id = createId(); });
   Object.assign(copy, findEmptySpot(copy, plan));
 
   plan.areas.push(copy);
@@ -488,7 +517,7 @@ function saveAreaForm(event) {
     area.y = keepInside(area.y, area.length, plan.length);
     updateGarden(`${area.name} updated.`);
   } else {
-    const area = { id: createId(), ...areaFromForm, ...findEmptySpot(areaFromForm, plan) };
+    const area = { id: createId(), ...areaFromForm, ...findEmptySpot(areaFromForm, plan), crops: [] };
     plan.areas.push(area);
     selectedAreaId = area.id;
     updateGarden(`${area.name} added.`);
@@ -525,6 +554,16 @@ function checkAreaForm(area, plan) {
   }
   if (area.type !== "container" && (area.length < MIN_AREA_FEET || area.length > plan.length)) {
     showFormError(fields.areaLength, `Enter ${MIN_AREA_FEET} to ${plan.length} feet, to fit your garden.`);
+  }
+
+  // Don't let a change lose crops you have already planned.
+  const crops = editingAreaId ? findArea(editingAreaId).crops : [];
+  if (crops.length > 0) {
+    if (area.type !== findArea(editingAreaId).type) {
+      showFormError(fields.areaType, "Remove its crops before changing the type.");
+    } else if (area.type === "raised" && getUsedSquares({ ...area, crops }) === null) {
+      showFormError(fields.areaWidth, "Some planted squares would be cut off. Clear them first.");
+    }
   }
   return !focusFirstError(areaForm);
 }
@@ -572,6 +611,7 @@ function savePlanForm(event) {
     plans.push(plan);
     currentPlanId = plan.id;
     selectedAreaId = null;
+    openBedId = null;
     updateGarden(`${plan.name} created.`);
   }
 }
@@ -654,6 +694,7 @@ planMap.addEventListener("keydown", (event) => {
 planPicker.addEventListener("change", () => {
   currentPlanId = planPicker.value;
   selectedAreaId = null;
+  openBedId = null;
   renderPlans();
 });
 

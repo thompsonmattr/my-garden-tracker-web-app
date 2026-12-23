@@ -664,6 +664,155 @@ a.button { text-decoration: none; }
 
 .area-list span { color: var(--text-soft); font-weight: 400; text-align: right; }
 
+.map-area small { display: block; font-weight: 400; }
+
+/* What you need for the whole plan */
+.shopping { margin-top: 1.75rem; }
+.shopping-list { margin: 0; padding: 0; list-style: none; }
+
+.shopping-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.shopping-list span { color: var(--text-soft); }
+
+/* One bed, opened up */
+.bed-title { margin: 1.25rem 0 0; font-size: 1.75rem; overflow-wrap: anywhere; }
+.bed-warning { margin: 1rem 0 0; }
+.bed-hint { margin-bottom: 0.8rem; }
+.bed-diagram { overflow: auto; padding: 4px; }
+
+/* beds.js sets --cols and --rows. Squares are at least 40 pixels, so they
+   are easy to tap. Wide beds scroll sideways instead of shrinking. */
+.square-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(40px, 1fr));
+  grid-template-rows: repeat(var(--rows), auto);
+  width: 100%;
+  max-width: calc(var(--cols) * 90px);
+  border: 3px solid #7d5a30;
+  border-radius: 6px;
+}
+
+.square {
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 1px;
+  overflow: hidden;
+  border: 1px solid #c9ab80;
+  background: #f0e0c6;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.square:hover { filter: brightness(0.95); }
+.square:focus-visible { position: relative; outline-offset: -3px; }
+
+.row-plot {
+  display: flex;
+  max-width: 100%;
+  max-height: 75vh;
+  min-height: 160px;
+  overflow: hidden;
+  border: 3px solid #4f7440;
+  border-radius: 6px;
+  background: #e6edd8;
+}
+
+.row-plot.is-wide { flex-direction: column; }
+
+.row-stripe {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 70%);
+  /* A repeating dot stands for each plant along the row. */
+  background-image: radial-gradient(circle, rgb(38 53 42 / 55%) 2.5px, transparent 3px);
+}
+
+.is-wide .row-stripe { background-size: var(--dot-gap) 100%; }
+.is-tall .row-stripe { background-size: 100% var(--dot-gap); }
+
+.row-stripe span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  max-width: calc(100% - 4px);
+  padding: 0 0.35rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 85%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: min(300px, 100%);
+  aspect-ratio: 1;
+  padding: 2.5rem;
+  overflow: hidden;
+  border: 6px solid #9c4f2e;
+  border-radius: 50%;
+  background: #f0e0c6;
+  text-align: center;
+}
+
+.pot p { padding: 0.2rem 0.7rem; border-radius: 8px; font-weight: 600; }
+
+.crop-list { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.crop-list:empty { display: none; }
+
+.crop-list li {
+  padding: 0.9rem 1rem 0.4rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.crop-heading { display: flex; gap: 0.7rem; margin-bottom: 0.6rem; }
+.crop-heading p { color: var(--text-soft); font-size: 0.925rem; }
+
+.crop-swatch {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid rgb(38 53 42 / 35%);
+  border-radius: 6px;
+}
+
+.crop-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.crop-controls .button { padding: 0.5rem 0.7rem; }
+.crop-controls .button-small { width: 44px; padding: 0; font-size: 1.2rem; }
+.crop-amount { min-width: 5.5rem; font-weight: 600; text-align: center; }
+
+.crop-color-0 { background-color: #f2a897; }
+.crop-color-1 { background-color: #a9d08e; }
+.crop-color-2 { background-color: #f5d76e; }
+.crop-color-3 { background-color: #9cc9dc; }
+.crop-color-4 { background-color: #cdb2df; }
+.crop-color-5 { background-color: #f3b566; }
+.crop-color-6 { background-color: #8fd1bd; }
+.crop-color-7 { background-color: #e8b3cb; }
+
 .form-hint { margin-top: 0.9rem; color: var(--text-soft); }
 
 
