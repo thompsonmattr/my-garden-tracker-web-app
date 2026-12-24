@@ -13,7 +13,8 @@ function printPlan() {
     <h1>${escapeHtml(plan.name)}</h1>
     <p>${describePlan(plan)}</p>
     <div id="print-map" class="plan-map"></div>
-    <p class="map-key">Each square is 1 foot. Dashed outlines are wanted.</p>
+    <p class="map-key">Each square is 1 foot. Dashed outlines are beds you want.</p>
+    ${createMapKey()}
     ${createPrintedShoppingList(plan)}
     ${plantedAreas.map(createPrintedBed).join("")}`;
 
@@ -24,7 +25,7 @@ function printPlan() {
 function createPrintedShoppingList(plan) {
   const items = createShoppingItems(plan);
   return items
-    ? `<section><h2>Seeds and plants you need</h2><ul class="shopping-list">${items}</ul></section>`
+    ? `<section><h2>Seeds and plants you still need</h2><ul class="shopping-list">${items}</ul></section>`
     : "";
 }
 
@@ -32,7 +33,7 @@ function createPrintedBed(area) {
   const drawings = { raised: createSquares, ground: createRows, container: createPot };
   const plantedCrops = area.crops.filter((crop) => countPlants(crop, area) > 0);
   const crops = plantedCrops.map((crop) =>
-    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${describePlanting(crop, area)}</span></li>`
+    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${CROP_STATUSES[getCropStatus(crop)]}. ${describePlanting(crop, area)}</span></li>`
   );
   const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
 

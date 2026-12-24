@@ -29,13 +29,27 @@ function getOpenBed() {
   return findArea(openBedId);
 }
 
+// Crops can be opened from a bed or from the lists under the garden map,
+// so these look through every bed in the plan.
+function findCropArea(crop) {
+  return getCurrentPlan().areas.find((area) => area.crops.includes(crop));
+}
+
 function findCrop(cropId) {
-  return getOpenBed()?.crops.find((crop) => crop.id === cropId);
+  return getCurrentPlan()?.areas
+    .flatMap((area) => area.crops)
+    .find((crop) => crop.id === cropId);
+}
+
+// The crop you are placing. A finished crop can't be placed again.
+function getBrushCrop() {
+  return getActiveCrops(getOpenBed()).find((crop) => crop.id === brushCropId);
 }
 
 function openBed(areaId) {
   openBedId = areaId;
-  brushCropId = getOpenBed().crops[0]?.id ?? null;
+  // Start with something that still needs planting, if there is one.
+  brushCropId = getOpenBed().crops.find((crop) => getCropStatus(crop) === "planned")?.id ?? null;
   renderPlans();
   window.scrollTo(0, 0);
   document.getElementById("close-bed").focus();
@@ -78,9 +92,9 @@ function describeBedHint(area) {
   if (area.type === "raised") {
     const leftover = area.width % 1 > 0 || area.length % 1 > 0
       ? " Only whole 1 foot squares are shown." : "";
-    const brush = findCrop(brushCropId);
+    const brush = getBrushCrop();
     return brush
-      ? `Tap an empty square to plant ${getCropTitle(brush)}. Tap a planted square to clear it.${leftover}`
+      ? `Tap an empty square to place ${getCropTitle(brush)}, or tap its squares to clear them. Dashed squares are still to plant.${leftover}`
       : `Choose a crop from the list, then tap squares to plant it.${leftover}`;
   }
   if (area.type === "ground") {
@@ -92,8 +106,9 @@ function describeBedHint(area) {
 
 // Each crop gets a color by its place in the list. See .crop-color-0 to
 // .crop-color-7 in styles.css. After eight crops the colors repeat.
+// The status makes planned crops pale and finished crops gray.
 function getCropColor(crop, area) {
-  return `crop-color-${area.crops.indexOf(crop) % 8}`;
+  return `crop-color-${area.crops.indexOf(crop) % 8} crop-${getCropStatus(crop)}`;
 }
 
 function createSquares(area) {
@@ -110,10 +125,11 @@ function createSquares(area) {
   const planted = area.crops.flatMap((crop) => {
     const block = getBlockSize(crop, area);
     const count = getPlantsPerBlock(crop);
+    const status = CROP_STATUSES[getCropStatus(crop)];
     return crop.squares.map(({ col, row }) => `
       <button type="button" class="square ${getCropColor(crop, area)}" data-square="${col},${row}"
         style="${place(col, row, block.cols, block.rows)}"
-        aria-label="${escapeHtml(getCropTitle(crop))}, ${count} per spot, column ${col + 1}, row ${row + 1}. Clear.">
+        aria-label="${escapeHtml(getCropTitle(crop))}, ${count} per spot, ${status}, column ${col + 1}, row ${row + 1}">
         <span>${escapeHtml(crop.name)}<br>×${count}</span>
       </button>`);
   });
@@ -143,7 +159,9 @@ function createRows(area) {
   // If the rows don't fit, shrink them all so you can still see them.
   const scale = Math.max(available, getRowsWidth(area));
 
-  const stripes = area.crops.flatMap((crop) => {
+  // Finished rows go last, so they only show if there is space left over.
+  const finished = area.crops.filter((crop) => getCropStatus(crop) === "finished");
+  const stripes = [...getActiveCrops(area), ...finished].flatMap((crop) => {
     const thickness = (crop.rowSpacing / 12 / scale) * 100;
     const dotGap = 100 / getPlantsPerRow(crop, area);
     return Array.from({ length: crop.amount }, () => `
@@ -172,21 +190,28 @@ function describePlanting(crop, area) {
   return `${plantCount} plant${plantCount === 1 ? "" : "s"}, ${crop.spacing} in apart${rows}`;
 }
 
+function createCropButton(action, label, description, crop, style = "button-quiet") {
+  return `<button type="button" class="button ${style}" data-crop-action="${action}"
+    data-crop="${escapeHtml(crop.id)}"
+    aria-label="${description} ${escapeHtml(getCropTitle(crop))}">${label}</button>`;
+}
+
 function createCropItem(crop, area) {
   const title = escapeHtml(getCropTitle(crop));
   const id = escapeHtml(crop.id);
-  const plantCount = countPlants(crop, area);
-  const button = (action, label, description, style = "button-quiet") =>
-    `<button type="button" class="button ${style}" data-crop-action="${action}" data-crop="${id}"
-      aria-label="${description} ${title}">${label}</button>`;
+  const status = getCropStatus(crop);
+  const button = (action, label, description, style) =>
+    createCropButton(action, label, description, crop, style);
 
-  let controls;
-  if (area.type === "raised") {
+  let controls = "";
+  if (status === "finished") {
+    // Nothing to place: this crop is done.
+  } else if (area.type === "raised") {
     const isBrush = crop.id === brushCropId;
     controls = `
       <button type="button" class="button ${isBrush ? "button-primary" : "button-outline"}"
         data-crop-action="brush" data-crop="${id}" aria-pressed="${isBrush}"
-        aria-label="Plant ${title}">${isBrush ? "Planting" : "Plant this"}</button>
+        aria-label="Place ${title}">${isBrush ? "Placing" : "Place this"}</button>
       ${button("fill", "Fill bed", "Fill the bed with")}
       ${button("clear", "Clear", "Clear every square of")}`;
   } else {
@@ -197,13 +222,16 @@ function createCropItem(crop, area) {
       ${button("more", "+", `One ${unit} more of`, "button-outline button-small")}`;
   }
 
-  // A crop is linked to My Garden once you have planted it. If that plant
-  // is deleted later, findPlant finds nothing and the first button returns.
-  let gardenButton = "";
-  if (findPlant(crop.plantId)) {
-    gardenButton = button("view", "✓ In My Garden", "View in My Garden:");
-  } else if (plantCount > 0) {
-    gardenButton = button("plant", "Add to My Garden", "Add to My Garden:", "button-outline");
+  // If a linked plant is deleted later, the crop goes back to "To plant".
+  let gardenButtons = "";
+  if (status !== "planned") {
+    gardenButtons = button("view", "✓ In My Garden", "View in My Garden:");
+  } else if (countPlants(crop, area) > 0) {
+    gardenButtons = button("plant", "Add to My Garden", "Add to My Garden:", "button-outline")
+      + createLinkButton(crop); // See status.js
+  }
+  if (status === "growing") {
+    gardenButtons += button("unlink", "Not planted", "Mark as not planted:");
   }
 
   return `
@@ -212,19 +240,19 @@ function createCropItem(crop, area) {
         <span class="crop-swatch ${getCropColor(crop, area)}"></span>
         <div>
           <strong>${title}</strong>
-          <p>${describePlanting(crop, area)}</p>
+          <p>${CROP_STATUSES[status]}. ${describePlanting(crop, area)}</p>
         </div>
       </div>
       <div class="crop-controls">${controls}</div>
       <div class="crop-controls">
-        ${gardenButton}
-        ${button("edit", "Edit", "Edit")}
+        ${gardenButtons}
+        ${status === "finished" ? "" : button("edit", "Edit", "Edit")}
         ${button("remove", "Remove", "Remove", "button-quiet button-danger-text")}
       </div>
     </li>`;
 }
 
-// The list under the garden map: everything you need for the whole plan.
+// The list under the garden map: everything still to plant.
 function renderShoppingList(plan) {
   const items = createShoppingItems(plan);
   document.getElementById("shopping-section").hidden = !items;
@@ -246,10 +274,16 @@ function createShoppingItems(plan) {
 function tapSquare(col, row) {
   const area = getOpenBed();
 
-  // Tapping something planted clears it.
-  const plantedCrop = area.crops.find((crop) =>
+  // Tapping a placed crop clears that spot. A crop that is really growing
+  // shows its details instead, so a stray tap can't erase where it is. To
+  // move a growing crop, choose "Place this" on it first.
+  const plantedCrop = getActiveCrops(area).find((crop) =>
     crop.squares.some((square) => square.col === col && square.row === row)
   );
+  if (plantedCrop && getCropStatus(plantedCrop) === "growing" && plantedCrop.id !== brushCropId) {
+    openPlantDetails(plantedCrop.plantId);
+    return;
+  }
   if (plantedCrop) {
     plantedCrop.squares = plantedCrop.squares.filter((square) =>
       square.col !== col || square.row !== row
@@ -259,7 +293,7 @@ function tapSquare(col, row) {
     return;
   }
 
-  const crop = findCrop(brushCropId);
+  const crop = getBrushCrop();
   if (!crop) {
     showMessage(area.crops.length === 0 ? "Add a crop first." : "Choose a crop from the list first.");
     return;
@@ -271,7 +305,7 @@ function tapSquare(col, row) {
     showMessage(`${crop.name} needs ${block.cols} × ${block.rows} empty squares here.`);
     return;
   }
-  crop.squares.push(spot);
+  plantBlock(crop, area, spot); // See crops.js
   updateGarden();
   focusOn(`[data-square="${spot.col},${spot.row}"]`);
 }
@@ -279,7 +313,7 @@ function tapSquare(col, row) {
 // A large plant covers several squares. This tries each position that
 // includes the tapped square, so tapping near an edge still works.
 function findSpotNear(crop, area, col, row) {
-  const used = getUsedSquares(area) ?? new Set();
+  const used = getBlockedSquares(area);
   const block = getBlockSize(crop, area);
 
   for (let r = row; r > row - block.rows; r--) {
@@ -296,13 +330,13 @@ function fillBed(crop) {
   const area = getOpenBed();
   const grid = getBedGrid(area);
   const block = getBlockSize(crop, area);
-  const used = getUsedSquares(area) ?? new Set();
+  const used = getBlockedSquares(area);
   let added = 0;
 
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       if (canPlantAt(crop, area, col, row, used)) {
-        crop.squares.push({ col, row });
+        plantBlock(crop, area, { col, row });
         added += 1;
         // Mark the block as used, so the next one doesn't land on it.
         for (let c = col; c < col + block.cols; c++) {
@@ -313,7 +347,7 @@ function fillBed(crop) {
       }
     }
   }
-  updateGarden(added > 0 ? `${crop.name} planted in the empty squares.` : `No room for more ${crop.name}.`);
+  updateGarden(added > 0 ? `${crop.name} placed in the empty squares.` : `No room for more ${crop.name}.`);
 }
 
 
@@ -322,15 +356,16 @@ function fillBed(crop) {
 // Turns a planned crop into starting values for the plant form. You can
 // still change anything before saving.
 function createPlantFromCrop(crop) {
+  const area = findCropArea(crop);
   const isSeed = crop.start === "seed";
   return {
     name: crop.name,
     variety: crop.variety,
     datePlanted: getToday(),
     method: isSeed ? "Seed" : "Transplant",
-    location: getOpenBed().name,
+    location: area.name,
     stage: isSeed ? "Seed" : "Seedling",
-    notes: `From my plan "${getCurrentPlan().name}": ${describePlanting(crop, getOpenBed())}.`,
+    notes: `From my plan "${getCurrentPlan().name}": ${describePlanting(crop, area)}.`,
   };
 }
 
@@ -362,6 +397,11 @@ function handleCropAction(action, cropId) {
     openPlantDetails(crop.plantId);
     return;
   }
+  if (action === "link") {
+    openLinkPlant(crop); // See status.js
+    return;
+  }
+  if (action === "unlink") unlinkPlant(crop);
   if (action === "edit") {
     openCropForm(cropId);
     return;

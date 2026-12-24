@@ -113,6 +113,28 @@ function getUsedSquares(area) {
   return used;
 }
 
+// The squares you can't plant in. Finished crops don't block anything.
+function getBlockedSquares(area) {
+  return getUsedSquares({ ...area, crops: getActiveCrops(area) }) ?? new Set();
+}
+
+// Plants a block, taking over the space of any finished crop beneath it.
+// The finished plant's own card and harvests in My Garden don't change.
+function plantBlock(crop, area, spot) {
+  const block = getBlockSize(crop, area);
+  area.crops
+    .filter((other) => getCropStatus(other) === "finished")
+    .forEach((finished) => {
+      const old = getBlockSize(finished, area);
+      finished.squares = finished.squares.filter(({ col, row }) => {
+        const isInTheWay = col < spot.col + block.cols && spot.col < col + old.cols
+          && row < spot.row + block.rows && spot.row < row + old.rows;
+        return !isInTheWay;
+      });
+    });
+  crop.squares.push(spot);
+}
+
 // Checks whether a crop's block fits with its top left corner here.
 function canPlantAt(crop, area, col, row, used) {
   const grid = getBedGrid(area);
@@ -141,9 +163,9 @@ function getPlantsPerRow(crop, area) {
   return Math.max(1, Math.floor((getRowLength(area) * 12) / crop.spacing));
 }
 
-// The feet needed for every row in the plot, side by side.
+// The feet needed for every row in use, side by side.
 function getRowsWidth(area) {
-  const inches = area.crops.reduce((total, crop) => total + crop.amount * crop.rowSpacing, 0);
+  const inches = getActiveCrops(area).reduce((total, crop) => total + crop.amount * crop.rowSpacing, 0);
   return roundQuantity(inches / 12);
 }
 
@@ -168,8 +190,9 @@ function getCrowdingWarning(area) {
   }
 
   if (area.type === "container") {
-    const plantCount = area.crops.reduce((total, crop) => total + crop.amount, 0);
-    const spaceNeeded = area.crops.reduce((total, crop) => total + crop.amount * crop.spacing ** 2, 0);
+    const crops = getActiveCrops(area);
+    const plantCount = crops.reduce((total, crop) => total + crop.amount, 0);
+    const spaceNeeded = crops.reduce((total, crop) => total + crop.amount * crop.spacing ** 2, 0);
     const spaceAvailable = getSquareFeet(area) * 144; // 144 square inches in a square foot
     // One big plant alone in a pot is normal, so don't warn about that.
     if (plantCount > 1 && spaceNeeded > spaceAvailable) {
@@ -185,20 +208,20 @@ function getCropTitle(crop) {
 }
 
 // "Tomato ×2, Pepper ×4"
-function describeCrops(area) {
-  return area.crops
+function describeCrops(area, crops = area.crops) {
+  return crops
     .map((crop) => `${getCropTitle(crop)} ×${countPlants(crop, area)}`)
     .join(", ");
 }
 
-// Adds up what the whole plan needs. The same crop in two beds is one line.
+// Adds up what is left to plant. The same crop in two beds is one line.
 function getShoppingList(plan) {
   const lines = new Map();
 
   plan.areas.forEach((area) => {
     area.crops.forEach((crop) => {
       const plants = countPlants(crop, area);
-      if (plants === 0) return;
+      if (plants === 0 || getCropStatus(crop) !== "planned") return;
 
       const title = getCropTitle(crop);
       const key = `${title}|${crop.start}`.toLowerCase();

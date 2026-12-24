@@ -5,7 +5,9 @@
   <!-- This line makes the page fit phone screens instead of looking zoomed out. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Garden Tracker</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <!-- When you publish a change, raise the number after "?v=" on every
+       file here and at the bottom, so browsers fetch the new version. -->
+  <link rel="stylesheet" href="css/styles.css?v=1.1">
 </head>
 <body>
 
@@ -151,13 +153,9 @@
               <div class="plan-map-scroll">
                 <div id="plan-map" class="plan-map"></div>
               </div>
+              <!-- status.js fills in the color key and both lists. -->
+              <div id="map-status-key"></div>
               <p class="map-key">Each square is 1 foot. Dashed outlines are beds you want.</p>
-
-              <div id="shopping-section" class="shopping" hidden>
-                <h2>Seeds and plants you need</h2>
-                <ul id="shopping-list" class="shopping-list"></ul>
-                <p class="map-key">For every bed in this plan, including wanted ones. Seed counts allow 2 per spot.</p>
-              </div>
             </div>
             <div class="plan-side">
               <button type="button" id="add-area" class="button button-primary">
@@ -167,6 +165,24 @@
               <div id="area-list-section">
                 <h2>Beds and spaces</h2>
                 <ul id="area-list" class="area-list"></ul>
+              </div>
+            </div>
+            <div class="plan-lists">
+              <div id="status-lists" hidden>
+                <div class="shopping">
+                  <h2>Growing now</h2>
+                  <ul id="growing-now" class="status-list"></ul>
+                </div>
+                <div class="shopping">
+                  <h2>Plant next</h2>
+                  <ul id="plant-next" class="status-list"></ul>
+                </div>
+              </div>
+
+              <div id="shopping-section" class="shopping" hidden>
+                <h2>Seeds and plants you still need</h2>
+                <ul id="shopping-list" class="shopping-list"></ul>
+                <p class="map-key">For everything not planted yet, including in beds you want. Seed counts allow 2 per spot.</p>
               </div>
             </div>
           </div>
@@ -273,6 +289,7 @@
             <input type="file" id="import-file" accept=".json,application/json" aria-label="Backup file" hidden>
           </div>
         </div>
+        <p id="app-version" class="map-key"></p>
       </section>
 
     </main>
@@ -603,6 +620,20 @@
     </form>
   </dialog>
 
+  <!-- Link a planned crop to a plant that is already in My Garden -->
+  <dialog id="link-plant-dialog" class="dialog-small" aria-labelledby="link-plant-title">
+    <h2 id="link-plant-title">Already growing?</h2>
+    <p>Which plant in My Garden is <strong id="link-crop-name"></strong>?</p>
+    <div class="field">
+      <label for="link-plant-picker">Plant</label>
+      <select id="link-plant-picker"></select>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
+      <button type="button" id="confirm-link-plant" class="button button-primary">Link plant</button>
+    </div>
+  </dialog>
+
   <!-- Delete confirmations for crops, plans and areas -->
   <dialog id="delete-crop-dialog" class="dialog-small" aria-labelledby="delete-crop-title">
     <h2 id="delete-crop-title">Remove this crop?</h2>
@@ -639,17 +670,18 @@
 
   <!-- JavaScript loads last, so the page above already exists when it runs.
        Order matters: helpers first, because the other files use them. -->
-  <script src="js/helpers.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/plants.js"></script>
-  <script src="js/harvests.js"></script>
-  <script src="js/tasks.js"></script>
-  <script src="js/notes.js"></script>
-  <script src="js/crops.js"></script>
-  <script src="js/plans.js"></script>
-  <script src="js/beds.js"></script>
-  <script src="js/print.js"></script>
-  <script src="js/backup.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/helpers.js?v=1.1"></script>
+  <script src="js/storage.js?v=1.1"></script>
+  <script src="js/plants.js?v=1.1"></script>
+  <script src="js/harvests.js?v=1.1"></script>
+  <script src="js/tasks.js?v=1.1"></script>
+  <script src="js/notes.js?v=1.1"></script>
+  <script src="js/crops.js?v=1.1"></script>
+  <script src="js/plans.js?v=1.1"></script>
+  <script src="js/beds.js?v=1.1"></script>
+  <script src="js/status.js?v=1.1"></script>
+  <script src="js/print.js?v=1.1"></script>
+  <script src="js/backup.js?v=1.1"></script>
+  <script src="js/app.js?v=1.1"></script>
 </body>
 </html>

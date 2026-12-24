@@ -30,9 +30,15 @@ personal garden records, so don't add it to this repository.
 | `js/plans.js` | Garden plans: lay out beds, plots and containers |
 | `js/crops.js` | Vegetable list and spacing math |
 | `js/beds.js` | Plan the crops in one bed |
+| `js/status.js` | What is growing now, and what to plant next |
 | `js/print.js` | Print a garden plan |
 | `js/backup.js` | Export and import |
 | `js/app.js` | Starts the app and switches between pages |
+
+## Publishing a change
+
+Raise the number after `?v=` on every file in `index.html`. It tells browsers
+to fetch the new files. The Backup page shows the number in use.
 
 ## Progress
 
@@ -47,5 +53,6 @@ personal garden records, so don't add it to this repository.
 - [x] Garden planner A: lay out beds and spaces
 - [x] Garden planner B: crops and spacing
 - [x] Garden planner C: connect plans to My Garden
+- [x] Garden planner D: planted and planned beds
 - [ ] Step 9: Polish and mobile
 - [ ] Step 10: Full test

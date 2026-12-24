@@ -555,6 +555,7 @@ a.button { text-decoration: none; }
 .plan-columns {
   display: grid;
   grid-template-columns: 1fr 310px;
+  grid-template-rows: auto 1fr;
   gap: 1.5rem;
   align-items: start;
   margin-top: 1rem;
@@ -617,9 +618,20 @@ a.button { text-decoration: none; }
   .map-area span { display: none; }
 }
 
-.map-area.is-ground { border-color: #4f7440; background: #bdd3a6; }
-.map-area.is-container { border-color: #9c4f2e; border-radius: 50%; background: #ebbda3; }
-.map-area.is-other { border-color: #7b7b74; background: #dedcd3; }
+.map-area.is-ground { border-color: #4f7440; }
+.map-area.is-container { border-color: #9c4f2e; border-radius: 50%; }
+.map-area.is-other {
+  border-color: #7b7b74;
+  background: repeating-linear-gradient(45deg, #ebe8dd 0 6px, #dedbd0 6px 12px);
+}
+
+/* The fill shows what is planted. status.js picks the class. */
+.bed-empty { background: #fffdf6; }
+.bed-planned { background: #f7e08f; }
+.bed-partly { background: linear-gradient(135deg, #8fc27a 50%, #f7e08f 50%); }
+.bed-planted { background: #8fc27a; }
+.bed-finished { background: #cfcdc5; }
+
 .map-area.is-want { border-style: dashed; opacity: 0.85; }
 .map-area.is-overlapping { border-color: var(--red); }
 
@@ -636,7 +648,10 @@ a.button { text-decoration: none; }
   font-size: 0.9rem;
 }
 
-.plan-side { display: grid; gap: 1.25rem; }
+/* On wide screens the lists sit under the map, beside this. On phones
+   everything is one column, so a bed's buttons stay close to the map. */
+.plan-side { display: grid; gap: 1.25rem; grid-row: span 2; }
+.plan-lists .shopping:first-child { margin-top: 0; }
 .plan-side .panel { padding: 1.1rem; }
 
 .move-buttons {
@@ -666,6 +681,46 @@ a.button { text-decoration: none; }
 .area-list span { color: var(--text-soft); font-weight: 400; text-align: right; }
 
 .map-area small { display: block; font-weight: 400; }
+
+.map-status { font-style: italic; }
+
+/* What the map colors mean */
+.status-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.status-key li { display: flex; align-items: center; gap: 0.4rem; }
+
+.key-swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid #7d5a30;
+  border-radius: 4px;
+}
+
+/* Growing now and Plant next */
+.status-list { margin: 0; padding: 0; list-style: none; }
+
+.status-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.status-list li p { color: var(--text-soft); }
+.status-buttons { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.status-buttons .button { padding: 0.5rem 0.7rem; }
 
 /* What you need for the whole plan */
 .shopping { margin-top: 1.75rem; }
@@ -807,14 +862,22 @@ a.button { text-decoration: none; }
 .crop-controls .button-small { width: 44px; padding: 0; font-size: 1.2rem; }
 .crop-amount { min-width: 5.5rem; font-weight: 600; text-align: center; }
 
-.crop-color-0 { background-color: #f2a897; }
-.crop-color-1 { background-color: #a9d08e; }
-.crop-color-2 { background-color: #f5d76e; }
-.crop-color-3 { background-color: #9cc9dc; }
-.crop-color-4 { background-color: #cdb2df; }
-.crop-color-5 { background-color: #f3b566; }
-.crop-color-6 { background-color: #8fd1bd; }
-.crop-color-7 { background-color: #e8b3cb; }
+.crop-color-0 { --crop-color: #f2a897; }
+.crop-color-1 { --crop-color: #a9d08e; }
+.crop-color-2 { --crop-color: #f5d76e; }
+.crop-color-3 { --crop-color: #9cc9dc; }
+.crop-color-4 { --crop-color: #cdb2df; }
+.crop-color-5 { --crop-color: #f3b566; }
+.crop-color-6 { --crop-color: #8fd1bd; }
+.crop-color-7 { --crop-color: #e8b3cb; }
+
+/* Solid is growing, pale and dashed is still to plant, gray is finished. */
+.crop-growing { background-color: var(--crop-color); }
+.crop-planned {
+  border: 2px dashed #7d6a4a;
+  background-color: color-mix(in srgb, var(--crop-color) 35%, white);
+}
+.crop-finished { background-color: #d3d1ca; }
 
 .form-hint { margin-top: 0.9rem; color: var(--text-soft); }
 

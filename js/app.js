@@ -5,6 +5,11 @@
 // hide the rest, so the browser never has to load a new page.
 // ==========================================================
 
+// index.html adds "?v=1.1" to each file name. A new number tells browsers
+// to fetch the new files instead of using their saved copies. This reads
+// the number back, so the Backup page can show it.
+const APP_VERSION = new URL(document.currentScript.src).searchParams.get("v");
+
 const pages = document.querySelectorAll(".page");
 const navLinks = document.querySelectorAll(".nav-link");
 
@@ -109,6 +114,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // Run once when the app first opens.
+document.getElementById("app-version").textContent = `Version ${APP_VERSION}`;
 showTodaysDate();
 openSavedGarden();
 showCurrentPage();

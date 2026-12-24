@@ -152,6 +152,7 @@ function renderPlans() {
   drawPlanMap(planMap, plan);
   renderAreaPanel(plan);
   renderAreaList(plan);
+  renderStatusLists(plan); // See status.js
   renderShoppingList(plan); // See beds.js
 }
 
@@ -186,12 +187,19 @@ function createMapArea(area, plan) {
   if (area.id === selectedAreaId) classes.push("is-selected");
   if (findOverlaps(area, plan).length > 0) classes.push("is-overlapping");
 
-  const cropNames = area.crops.length > 0
-    ? `<small>${escapeHtml(area.crops.map((crop) => crop.name).join(", "))}</small>`
-    : "";
+  // Growing areas are colored by what is planted in them (see status.js).
+  let statusLabel = "";
+  let cropNames = "";
+  if (getAreaType(area).growing) {
+    const bedStatus = getBedStatus(area);
+    classes.push(`bed-${bedStatus}`);
+    statusLabel = BED_STATUSES[bedStatus];
+    cropNames = getActiveCrops(area).map((crop) => crop.name).join(", ");
+  }
 
   const percent = (feet, total) => `${(feet / total) * 100}%`;
   const label = `${area.name}, ${getAreaType(area).label}, ${describeSize(area)}, `
+    + (statusLabel ? `${statusLabel}, ` : "")
     + `${area.x} ft from the left, ${area.y} ft from the top`;
 
   return `
@@ -199,7 +207,10 @@ function createMapArea(area, plan) {
       aria-label="${escapeHtml(label)}" aria-pressed="${area.id === selectedAreaId}"
       style="left: ${percent(area.x, plan.width)}; top: ${percent(area.y, plan.length)};
         width: ${percent(area.width, plan.width)}; height: ${percent(area.length, plan.length)}">
-      <span>${escapeHtml(area.name)}${cropNames}</span>
+      <span>${escapeHtml(area.name)}
+        ${statusLabel ? `<small class="map-status">${statusLabel}</small>` : ""}
+        ${cropNames ? `<small>${escapeHtml(cropNames)}</small>` : ""}
+      </span>
     </button>`;
 }
 
@@ -223,7 +234,7 @@ function renderAreaPanel(plan) {
   const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
   const crowding = getCrowdingWarning(area);
   const crops = getAreaType(area).growing
-    ? `<p><strong>Crops:</strong> ${escapeHtml(describeCrops(area) || "none yet")}</p>
+    ? `${describeCropsByStatus(area)}
        <button type="button" class="button button-primary" data-area-action="crops">Plan crops</button>`
     : "";
   const actionButton = (action, label, style = "button-quiet") =>
@@ -254,6 +265,17 @@ function renderAreaPanel(plan) {
     </div>`;
 }
 
+// One line for each status that has crops, such as "Growing: Tomato ×2".
+function describeCropsByStatus(area) {
+  const lines = Object.entries(CROP_STATUSES).map(([status, label]) => {
+    const crops = area.crops.filter((crop) => getCropStatus(crop) === status);
+    return crops.length > 0
+      ? `<p><strong>${label}:</strong> ${escapeHtml(describeCrops(area, crops))}</p>`
+      : "";
+  });
+  return lines.join("") || "<p>No crops yet.</p>";
+}
+
 // A plain list of areas. It helps when something is too small to tap.
 function renderAreaList(plan) {
   document.getElementById("area-list-section").hidden = plan.areas.length === 0;
@@ -261,7 +283,8 @@ function renderAreaList(plan) {
     <li>
       <button type="button" class="button button-quiet" data-area="${escapeHtml(area.id)}">
         <strong>${escapeHtml(area.name)}</strong>
-        <span>${describeSize(area)}${area.status === "want" ? ", wanted" : ""}</span>
+        <span>${describeSize(area)}${area.status === "want" ? ", wanted" : ""}
+          ${getAreaType(area).growing ? `<br>${BED_STATUSES[getBedStatus(area)]}` : ""}</span>
       </button>
     </li>`).join("");
 }
