@@ -738,6 +738,27 @@ a.button { text-decoration: none; }
 
 .shopping-list span { color: var(--text-soft); }
 
+/* One spot's timeline */
+.timeline { display: grid; gap: 1rem; margin: 1rem 0; padding: 0; list-style: none; }
+
+.timeline > li {
+  padding: 0.9rem 1rem;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.timeline-events {
+  margin: 0 0 0.6rem 0.65rem;
+  padding: 0 0 0 1.4rem;
+  border-left: 2px solid var(--green);
+}
+
+.timeline-events li { padding: 0.15rem 0; }
+.plant-spots { margin: 0 0 1rem; padding: 0; list-style: none; }
+.plant-spots li { padding: 0.3rem 0; overflow-wrap: anywhere; }
+
 /* For screen readers only */
 .visually-hidden {
   position: absolute;
@@ -817,6 +838,10 @@ a.button { text-decoration: none; }
 .row-stripe {
   position: relative;
   flex: 0 0 auto;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 70%);
   /* A repeating dot stands for each plant along the row. */
@@ -843,21 +868,30 @@ a.button { text-decoration: none; }
 
 .pot {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   justify-content: center;
   gap: 0.4rem;
   width: min(300px, 100%);
   aspect-ratio: 1;
   padding: 2.5rem;
-  overflow: hidden;
+  overflow: auto;
   border: 6px solid #9c4f2e;
   border-radius: 50%;
   background: #f0e0c6;
-  text-align: center;
 }
 
-.pot p { padding: 0.2rem 0.7rem; border-radius: 8px; font-weight: 600; }
+.pot-plant {
+  min-height: 40px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid rgb(38 53 42 / 35%);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 .crop-list { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
 .crop-list:empty { display: none; }

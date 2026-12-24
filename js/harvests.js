@@ -2,7 +2,8 @@
 // harvests.js: record harvests and add up the totals.
 //
 // Each harvest remembers the id of its plant (plantId). That link is
-// how we find all the harvests that belong to one plant.
+// how we find all the harvests that belong to one plant. It can also
+// remember which spot in a bed it came from (spotId). See spots.js.
 // ==========================================================
 
 // "label" appears in the form. "short" appears next to numbers: "3 lb".
@@ -80,12 +81,15 @@ function createHarvestHistory(plantId) {
   const rows = plantHarvests.map((harvest) => {
     const amount = formatAmount(harvest.quantity, harvest.unit);
     const date = formatDate(harvest.date);
+    const spot = getPlantSpots(plantId).find(({ crop }) => crop.id === harvest.spotId);
+    const place = spot ? `<p>${escapeHtml(getSpotLabel(spot.crop, spot.area))}</p>` : "";
     const notes = harvest.notes ? `<p>${escapeHtml(harvest.notes)}</p>` : "";
 
     return `
       <li>
         <div>
           <p><strong>${amount}</strong> <span>${date}</span></p>
+          ${place}
           ${notes}
         </div>
         <button type="button" class="button button-quiet button-danger-text"
@@ -100,7 +104,8 @@ function createHarvestHistory(plantId) {
 
 // ---------- Recording a harvest ----------
 
-function openHarvestForm(plantId) {
+// Give it a spotId to choose that spot in the form.
+function openHarvestForm(plantId, spotId = "") {
   harvestingPlantId = plantId;
   harvestForm.reset();
   clearFormErrors(harvestForm);
@@ -112,6 +117,13 @@ function openHarvestForm(plantId) {
   // Start with the unit used last time for this plant, to save a step.
   const lastHarvest = getPlantHarvests(plantId)[0];
   fields.unit.value = lastHarvest ? lastHarvest.unit : "count";
+
+  const spots = getPlantSpots(plantId);
+  document.getElementById("harvest-spot-field").hidden = spots.length === 0;
+  fields.harvestSpot.innerHTML = `<option value="">Several spots, or not sure</option>`
+    + spots.map(({ crop, area }) =>
+      `<option value="${escapeHtml(crop.id)}">${escapeHtml(getSpotLabel(crop, area))}</option>`).join("");
+  fields.harvestSpot.value = spotId;
 
   document.getElementById("harvest-plant-name").textContent = getPlantTitle(findPlant(plantId));
   harvestFormDialog.showModal();
@@ -128,6 +140,7 @@ function saveHarvestForm(event) {
     quantity: roundQuantity(Number(fields.quantity.value)), // Text to number
     unit: fields.unit.value,
     notes: fields.harvestNotes.value.trim(),
+    spotId: fields.harvestSpot.value || undefined,
   };
 
   if (!checkHarvestForm(harvest)) {
@@ -145,7 +158,12 @@ function saveHarvestForm(event) {
 function checkHarvestForm(harvest) {
   clearFormErrors(harvestForm);
   const fields = harvestForm.elements;
-  const datePlanted = findPlant(harvest.plantId).datePlanted;
+  // Spots on the same card can have different planting dates.
+  const spots = getPlantSpots(harvest.plantId).map(({ crop }) => crop);
+  const chosen = spots.find((crop) => crop.id === harvest.spotId);
+  const datePlanted = chosen
+    ? getPlantedDate(chosen)
+    : [findPlant(harvest.plantId).datePlanted, ...spots.map(getPlantedDate)].sort()[0];
 
   // An empty or unreadable number box counts as 0, so this catches it too.
   if (harvest.quantity <= 0) {

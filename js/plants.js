@@ -21,7 +21,7 @@ let plants = [];
 
 // Remembers which plant a pop-up is working on.
 let editingPlantId = null; // null means the form is adding a new plant
-let cropBeingPlanted = null; // Set when the plant comes from a garden plan
+let cropsBeingPlanted = null; // Set when the plant comes from a garden plan
 let deletingPlantId = null;
 
 const plantList = document.getElementById("plant-list");
@@ -126,10 +126,10 @@ function createStageBar(stage) {
 // ---------- Adding and editing ----------
 // One form does both jobs. editingPlantId tells us which one.
 
-// Give it a crop from a garden plan to fill in the form from that crop.
-function openPlantForm(plantId = null, crop = null) {
+// Give it crops from a garden plan to fill in the form from them.
+function openPlantForm(plantId = null, crops = null) {
   editingPlantId = plantId;
-  cropBeingPlanted = crop;
+  cropsBeingPlanted = crops;
   plantForm.reset();
   clearFormErrors(plantForm);
 
@@ -137,7 +137,7 @@ function openPlantForm(plantId = null, crop = null) {
   fields.datePlanted.max = getToday();
 
   // Start from the plant being edited, or from the planned crop.
-  const plant = plantId ? findPlant(plantId) : crop && createPlantFromCrop(crop);
+  const plant = plantId ? findPlant(plantId) : crops && createPlantFromCrops(crops);
   if (plant) {
     fields.plantName.value = plant.name;
     fields.variety.value = plant.variety;
@@ -187,8 +187,11 @@ function savePlantForm(event) {
   } else {
     const plant = { id: createId(), ...plantDetailsFromForm };
     plants.push(plant);
-    if (cropBeingPlanted) {
-      cropBeingPlanted.plantId = plant.id; // Link the plan to the plant.
+    if (cropsBeingPlanted) {
+      cropsBeingPlanted.forEach((crop) => {
+        crop.plantId = plant.id; // Link the plan to the plant.
+        delete crop.plantedDate; // Use the date on the card.
+      });
       updateClearedCrops(plant); // In case you chose Finished straight away.
     }
     updateGarden(`${title} added to your garden.`);
@@ -239,6 +242,7 @@ function fillPlantDetails(plantId) {
     </dl>
     <h3>Notes</h3>
     <p class="full-notes">${escapeHtml(plant.notes || "No notes yet.")}</p>
+    ${createPlantSpotList(plant.id)}
     <h3>Harvest history</h3>
     ${createHarvestHistory(plant.id)}
     <button type="button" class="button button-outline harvest-button" data-action="harvest"

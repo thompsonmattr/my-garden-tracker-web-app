@@ -7,7 +7,7 @@
   <title>My Garden Tracker</title>
   <!-- When you publish a change, raise the number after "?v=" on every
        file here and at the bottom, so browsers fetch the new version. -->
-  <link rel="stylesheet" href="css/styles.css?v=1.2">
+  <link rel="stylesheet" href="css/styles.css?v=1.3">
 </head>
 <body>
 
@@ -395,6 +395,10 @@
           <input id="harvestDate" name="harvestDate" type="date" aria-describedby="harvestDate-error">
           <p id="harvestDate-error" class="field-error"></p>
         </div>
+        <div class="field" id="harvest-spot-field" hidden>
+          <label for="harvestSpot">Picked from</label>
+          <select id="harvestSpot" name="harvestSpot"></select>
+        </div>
         <div class="field field-wide">
           <label for="harvestNotes">Notes <span>(optional)</span></label>
           <textarea id="harvestNotes" name="harvestNotes" rows="2" maxlength="500"></textarea>
@@ -624,9 +628,20 @@
         </div>
         <div class="field" id="crop-month-in-field">
           <label for="cropMonthIn">Goes in around</label>
-          <select id="cropMonthIn" name="cropMonthIn"></select>
+          <select id="cropMonthIn" name="cropMonthIn" aria-describedby="cropMonthIn-error"></select>
+          <p id="cropMonthIn-error" class="field-error"></p>
         </div>
-        <div class="field">
+        <div class="field" id="crop-planted-field" hidden>
+          <label for="cropPlantedDate">Planted on</label>
+          <input id="cropPlantedDate" name="cropPlantedDate" type="date" aria-describedby="cropPlantedDate-error">
+          <p id="cropPlantedDate-error" class="field-error"></p>
+        </div>
+        <div class="field" id="crop-cleared-field" hidden>
+          <label for="cropClearedDate">Cleared out on</label>
+          <input id="cropClearedDate" name="cropClearedDate" type="date" aria-describedby="cropClearedDate-error">
+          <p id="cropClearedDate-error" class="field-error"></p>
+        </div>
+        <div class="field" id="crop-month-out-field">
           <label for="cropMonthOut">Comes out around</label>
           <select id="cropMonthOut" name="cropMonthOut" aria-describedby="cropMonthOut-error"></select>
           <p id="cropMonthOut-error" class="field-error"></p>
@@ -640,18 +655,30 @@
     </form>
   </dialog>
 
+  <!-- One spot's timeline. spots.js fills this in. -->
+  <dialog id="spot-dialog" aria-labelledby="spot-title">
+    <div id="spot-details"></div>
+  </dialog>
+
   <!-- Link a planned crop to a plant that is already in My Garden -->
   <dialog id="link-plant-dialog" class="dialog-small" aria-labelledby="link-plant-title">
+    <form id="link-plant-form" novalidate>
     <h2 id="link-plant-title">Already growing?</h2>
     <p>Which plant in My Garden is <strong id="link-crop-name"></strong>?</p>
     <div class="field">
       <label for="link-plant-picker">Plant</label>
       <select id="link-plant-picker"></select>
     </div>
+    <div class="field">
+      <label for="linkDate">Planted here on</label>
+      <input id="linkDate" name="linkDate" type="date" aria-describedby="linkDate-error">
+      <p id="linkDate-error" class="field-error"></p>
+    </div>
     <div class="dialog-actions">
       <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
-      <button type="button" id="confirm-link-plant" class="button button-primary">Link plant</button>
+      <button type="submit" id="confirm-link-plant" class="button button-primary">Link plant</button>
     </div>
+    </form>
   </dialog>
 
   <!-- Delete confirmations for crops, plans and areas -->
@@ -690,19 +717,20 @@
 
   <!-- JavaScript loads last, so the page above already exists when it runs.
        Order matters: helpers first, because the other files use them. -->
-  <script src="js/helpers.js?v=1.2"></script>
-  <script src="js/storage.js?v=1.2"></script>
-  <script src="js/plants.js?v=1.2"></script>
-  <script src="js/harvests.js?v=1.2"></script>
-  <script src="js/tasks.js?v=1.2"></script>
-  <script src="js/notes.js?v=1.2"></script>
-  <script src="js/crops.js?v=1.2"></script>
-  <script src="js/plans.js?v=1.2"></script>
-  <script src="js/beds.js?v=1.2"></script>
-  <script src="js/seasons.js?v=1.2"></script>
-  <script src="js/status.js?v=1.2"></script>
-  <script src="js/print.js?v=1.2"></script>
-  <script src="js/backup.js?v=1.2"></script>
-  <script src="js/app.js?v=1.2"></script>
+  <script src="js/helpers.js?v=1.3"></script>
+  <script src="js/storage.js?v=1.3"></script>
+  <script src="js/plants.js?v=1.3"></script>
+  <script src="js/harvests.js?v=1.3"></script>
+  <script src="js/tasks.js?v=1.3"></script>
+  <script src="js/notes.js?v=1.3"></script>
+  <script src="js/crops.js?v=1.3"></script>
+  <script src="js/plans.js?v=1.3"></script>
+  <script src="js/beds.js?v=1.3"></script>
+  <script src="js/seasons.js?v=1.3"></script>
+  <script src="js/spots.js?v=1.3"></script>
+  <script src="js/status.js?v=1.3"></script>
+  <script src="js/print.js?v=1.3"></script>
+  <script src="js/backup.js?v=1.3"></script>
+  <script src="js/app.js?v=1.3"></script>
 </body>
 </html>

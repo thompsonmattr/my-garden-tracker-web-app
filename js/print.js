@@ -32,9 +32,11 @@ function createPrintedShoppingList(plan) {
 function createPrintedBed(area) {
   const drawings = { raised: createSquares, ground: createRows, container: createPot };
   const plantedCrops = getCropsInMonth(area).filter((crop) => countPlants(crop, area) > 0);
-  const crops = plantedCrops.map((crop) =>
-    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${CROP_STATUSES[getCropStatus(crop)]}. ${describePlanting(crop, area)}. ${describePeriod(crop)}</span></li>`
-  );
+  const crops = groupCrops(plantedCrops).map((group) => {
+    const status = CROP_STATUSES[getCropStatus(group[0])];
+    return `<li><strong>${escapeHtml(getCropTitle(group[0]))}</strong>
+      <span>${status}. ${describePlanting(group, area)}. ${describePeriod(group[0])}</span></li>`;
+  });
   const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
 
   return `

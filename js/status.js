@@ -23,16 +23,17 @@ const BED_STATUSES = {
   finished: "Cleared out later",
 };
 
-let linkingCropId = null; // The crop the "link a plant" pop-up is for
+let linkingCrops = []; // The spots the "link a plant" pop-up is for
 
 const linkPlantDialog = document.getElementById("link-plant-dialog");
+const linkPlantForm = document.getElementById("link-plant-form");
 const linkPlantPicker = document.getElementById("link-plant-picker");
 
 
 // ---------- Working out the status ----------
 
 function getCropStatus(crop) {
-  if (crop.clearedMonth) return "finished"; // See seasons.js
+  if (getClearedMonth(crop)) return "finished"; // See spots.js
   const plant = findPlant(crop.plantId);
   if (!plant) return "planned";
   return plant.stage === "Finished" ? "finished" : "growing";
@@ -58,14 +59,15 @@ function getActiveCrops(area) {
   return area.crops.filter((crop) => getCropStatus(crop) !== "finished");
 }
 
-// Makes one list of the plan's crops that have this status, with their beds.
+// Lists the plan's crops that have this status, with their beds. Spots with
+// the same crop and dates are grouped together.
 function findCropsByStatus(plan, status) {
-  return plan.areas.flatMap((area) =>
-    area.crops
+  return plan.areas.flatMap((area) => {
+    const crops = area.crops
       .filter((crop) => getCropStatus(crop) === status)
-      .filter((crop) => crop.plantId || countPlants(crop, area) > 0)
-      .map((crop) => ({ crop, area }))
-  );
+      .filter((crop) => crop.plantId || countPlants(crop, area) > 0);
+    return groupCrops(crops).map((group) => ({ crops: group, area }));
+  });
 }
 
 
@@ -85,7 +87,7 @@ function createMapKey() {
 function renderStatusLists(plan) {
   const growing = findCropsByStatus(plan, "growing");
   const planned = findCropsByStatus(plan, "planned")
-    .sort((a, b) => getCropPeriod(a.crop).start.localeCompare(getCropPeriod(b.crop).start));
+    .sort((a, b) => getCropPeriod(a.crops[0]).start.localeCompare(getCropPeriod(b.crops[0]).start));
 
   document.getElementById("map-status-key").innerHTML = createMapKey();
   document.getElementById("status-lists").hidden = growing.length + planned.length === 0;
@@ -95,36 +97,43 @@ function renderStatusLists(plan) {
     || "<li>Everything in this plan is planted.</li>";
 }
 
-function createGrowingItem({ crop, area }) {
+function createGrowingItem({ crops, area }) {
+  const crop = crops[0];
   const plant = findPlant(crop.plantId);
   const out = crop.monthOut
     ? `Out around ${formatMonth(crop.monthOut)}`
     : "No month out yet";
-  return createStatusItem(crop, area,
-    `${plant.stage}, planted ${describeDaysAgo(plant.datePlanted)}. ${out}`,
+  return createStatusItem(crops, area,
+    `${plant.stage}, planted ${describeDaysAgo(getPlantedDate(crop))}. ${out}`,
     createCropButton("clearOut", "Cleared out", "Mark as cleared out:", crop, "button-outline")
     + createCropButton("view", "Details", "View details for", crop));
 }
 
-function createPlannedItem({ crop, area }) {
-  const before = getCropsBefore(crop, area).at(-1);
+function createPlannedItem({ crops, area }) {
+  const crop = crops[0];
+  // What each spot is waiting for. Spots may follow different crops.
+  const before = new Set(crops
+    .map((crop) => getCropsBefore(crop, area).at(-1))
+    .filter(Boolean)
+    .map(getCropTitle));
   const details = [
     crop.monthIn ? `Plant around ${formatMonth(crop.monthIn)}` : "No month set",
-    before ? `after ${escapeHtml(getCropTitle(before))}` : "",
+    before.size > 0 ? `after ${escapeHtml([...before].join(" and "))}` : "",
   ].filter(Boolean).join(", ");
   const bedNote = area.status === "want" ? ". You don't have this bed yet" : "";
-  return createStatusItem(crop, area, details + bedNote,
+  return createStatusItem(crops, area, details + bedNote,
     createCropButton("plant", "Add to My Garden", "Add to My Garden:", crop, "button-outline")
     + createLinkButton(crop));
 }
 
-function createStatusItem(crop, area, extra, buttons) {
-  const plantCount = countPlants(crop, area);
+function createStatusItem(crops, area, extra, buttons) {
+  const plantCount = countAllPlants(crops, area);
+  const spotCount = describeSpotCount(crops, area);
   return `
     <li>
       <div>
-        <strong>${escapeHtml(area.name)}: ${escapeHtml(getCropTitle(crop))}</strong>
-        <p>${plantCount} plant${plantCount === 1 ? "" : "s"}${extra ? `. ${extra}` : ""}</p>
+        <strong>${escapeHtml(area.name)}: ${escapeHtml(getCropTitle(crops[0]))}</strong>
+        <p>${plantCount} plant${plantCount === 1 ? "" : "s"}${spotCount ? ` in ${spotCount}` : ""}${extra ? `. ${extra}` : ""}</p>
       </div>
       <div class="status-buttons">${buttons}</div>
     </li>`;
@@ -150,10 +159,14 @@ function createLinkButton(crop) {
     : "";
 }
 
-function openLinkPlant(crop) {
-  linkingCropId = crop.id;
-  document.getElementById("link-crop-name").textContent =
-    `${getCropTitle(crop)} in ${findCropArea(crop).name}`;
+function openLinkPlant(crops) {
+  linkingCrops = crops;
+  clearFormErrors(linkPlantForm);
+  const crop = crops[0];
+  const area = findCropArea(crop);
+  document.getElementById("link-crop-name").textContent = crops.length > 1
+    ? `${getCropTitle(crop)} in ${area.name}, ${describeSpotCount(crops, area)}`
+    : `${getCropTitle(crop)} in ${getSpotLabel(crop, area)}`;
 
   const choices = getLinkablePlants();
   linkPlantPicker.innerHTML = choices.map((plant) => {
@@ -168,20 +181,41 @@ function openLinkPlant(crop) {
     return plantName.includes(cropName) || cropName.includes(plantName);
   });
   if (match) linkPlantPicker.value = match.id;
+  suggestLinkDate();
 
   linkPlantDialog.showModal();
 }
 
-function saveLinkedPlant() {
-  const crop = findCrop(linkingCropId);
-  crop.plantId = linkPlantPicker.value;
-  linkPlantDialog.close();
-  updateGarden(`${getCropTitle(crop)} is marked as growing.`);
+// Start with the card's own date. You can change it for these spots.
+function suggestLinkDate() {
+  linkPlantForm.elements.linkDate.max = getToday();
+  linkPlantForm.elements.linkDate.value = findPlant(linkPlantPicker.value).datePlanted;
 }
 
-function unlinkPlant(crop) {
-  delete crop.plantId;
-  updateGarden(`${getCropTitle(crop)} is back to "To plant". Its My Garden card is still there.`);
+function saveLinkedPlant(event) {
+  event.preventDefault(); // Stops the browser from reloading the page.
+  clearFormErrors(linkPlantForm);
+  const dateField = linkPlantForm.elements.linkDate;
+  if (!dateField.value || dateField.value > getToday()) {
+    showFormError(dateField, "Choose today or an earlier date.");
+    focusFirstError(linkPlantForm);
+    return;
+  }
+
+  linkingCrops.forEach((crop) => {
+    crop.plantId = linkPlantPicker.value;
+    setPlantedDate(crop, dateField.value); // See spots.js
+  });
+  linkPlantDialog.close();
+  updateGarden(`${getCropTitle(linkingCrops[0])} is marked as growing.`);
+}
+
+function unlinkPlant(crops) {
+  crops.forEach((crop) => {
+    delete crop.plantId;
+    delete crop.plantedDate;
+  });
+  updateGarden(`${getCropTitle(crops[0])} is back to "To plant". Its My Garden card is still there.`);
 }
 
 
@@ -190,6 +224,7 @@ function unlinkPlant(crop) {
 // The same crop buttons work in these lists and inside a bed (see beds.js).
 document.getElementById("status-lists").addEventListener("click", (event) => {
   const button = event.target.closest("[data-crop-action]");
-  if (button) handleCropAction(button.dataset.cropAction, button.dataset.crop);
+  if (button) handleCropAction(button.dataset.cropAction, getCropGroup(findCrop(button.dataset.crop)));
 });
-document.getElementById("confirm-link-plant").addEventListener("click", saveLinkedPlant);
+linkPlantForm.addEventListener("submit", saveLinkedPlant);
+linkPlantPicker.addEventListener("change", suggestLinkDate);

@@ -112,6 +112,8 @@ function getBlockedSquares(crop, area) {
   const blocked = new Map();
   getActiveCrops(area)
     .filter((other) => other.id === crop.id || areTogether(crop, other, true)) // See seasons.js
+    .sort((a, b) => getCropPeriod(b).start.localeCompare(getCropPeriod(a).start))
+    // Later items replace earlier ones here, so the soonest crop is kept.
     .forEach((other) => {
       getCropSquares(other, area).forEach((square) => blocked.set(square, other));
     });
@@ -133,13 +135,17 @@ function doSquaresFit(crop, area) {
 function findClash(crop, area) {
   if (area.type !== "raised") return undefined;
   const squares = new Set(getCropSquares(crop, area));
-  return getActiveCrops(area).find((other) => {
-    // Two crops that are both really growing are both there today.
-    const areBothGrowing = getCropStatus(crop) === "growing" && getCropStatus(other) === "growing";
-    return other.id !== crop.id
-      && areTogether(crop, other, areBothGrowing)
-      && getCropSquares(other, area).some((square) => squares.has(square));
-  });
+  return getActiveCrops(area).find((other) =>
+    other.id !== crop.id
+      && getCropSquares(other, area).some((square) => squares.has(square))
+      && doTimesClash(crop, other)
+  );
+}
+
+function doTimesClash(a, b) {
+  // Two crops that are both really growing are both there today.
+  const areBothGrowing = getCropStatus(a) === "growing" && getCropStatus(b) === "growing";
+  return areTogether(a, b, areBothGrowing); // See seasons.js
 }
 
 // Checks whether a crop's block fits with its top left corner here.
@@ -180,12 +186,22 @@ function countPlants(crop, area) {
   return crop.amount; // Containers simply store the number of plants.
 }
 
+function countAllPlants(crops, area) {
+  return crops.reduce((total, crop) => total + countPlants(crop, area), 0);
+}
+
 // Returns a warning if a bed has a problem now or later, or "" if it's fine.
 function getCrowdingWarning(area) {
-  for (const crop of getActiveCrops(area)) {
-    const other = findClash(crop, area);
-    if (other) {
-      return `${getCropTitle(crop)} and ${getCropTitle(other)} need the same squares at the same time. Change their months, or clear one out.`;
+  // Go square by square, and compare only the crops that share one.
+  const cropsBySquare = new Map();
+  for (const crop of area.type === "raised" ? getActiveCrops(area) : []) {
+    for (const square of getCropSquares(crop, area)) {
+      const others = cropsBySquare.get(square) ?? [];
+      const other = others.find((other) => doTimesClash(crop, other));
+      if (other) {
+        return `${getCropTitle(other)} and ${getCropTitle(crop)} need the same square at the same time. Change their dates, or clear one out.`;
+      }
+      cropsBySquare.set(square, [...others, crop]);
     }
   }
 
@@ -196,7 +212,7 @@ function getCrowdingWarning(area) {
     .map((crop) => getCropPeriod(crop).start)
     .filter((month) => month > thisMonth)
     .sort();
-  for (const month of [thisMonth, ...months]) {
+  for (const month of new Set([thisMonth, ...months])) { // A Set skips repeats.
     const warning = getCrowdingInMonth(area, month);
     if (warning) {
       return `Too crowded${month === thisMonth ? "" : ` in ${formatMonth(month)}`}: ${warning}`;
@@ -234,8 +250,12 @@ function getCropTitle(crop) {
 
 // "Tomato ×2, Pepper ×4"
 function describeCrops(area, crops = area.crops) {
-  return crops
-    .map((crop) => `${getCropTitle(crop)} ×${countPlants(crop, area)}`)
+  const titles = [...new Set(crops.map(getCropTitle))]; // Each name once
+  return titles
+    .map((title) => {
+      const sameCrop = crops.filter((crop) => getCropTitle(crop) === title);
+      return `${title} ×${countAllPlants(sameCrop, area)}`;
+    })
     .join(", ");
 }
 

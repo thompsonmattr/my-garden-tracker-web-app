@@ -196,7 +196,7 @@ function createMapArea(area, plan) {
     const bedStatus = getBedStatus(area);
     classes.push(`bed-${bedStatus}`);
     statusLabel = BED_STATUSES[bedStatus];
-    cropNames = getCropsInMonth(area).map((crop) => crop.name).join(", ");
+    cropNames = [...new Set(getCropsInMonth(area).map((crop) => crop.name))].join(", ");
   }
 
   const percent = (feet, total) => `${(feet / total) * 100}%`;
@@ -267,12 +267,12 @@ function renderAreaPanel(plan) {
     </div>`;
 }
 
-// One line for each crop, such as "Growing: Tomato ×2, Mar 2027 to Jul 2027".
+// One line for each group, such as "Growing: Tomato ×2, Mar 2027 to Jul 2027".
 // Cleared crops are listed when you open the bed.
 function describeCropsByStatus(area) {
-  const lines = getActiveCrops(area).map((crop) => `
-    <p><strong>${CROP_STATUSES[getCropStatus(crop)]}:</strong>
-      ${escapeHtml(describeCrops(area, [crop]))}, ${describePeriod(crop)}</p>`);
+  const lines = groupCrops(getActiveCrops(area)).map((crops) => `
+    <p><strong>${CROP_STATUSES[getCropStatus(crops[0])]}:</strong>
+      ${escapeHtml(describeCrops(area, crops))}, ${describePeriod(crops[0])}</p>`);
   return lines.join("") || "<p>Nothing growing or planned.</p>";
 }
 
@@ -431,6 +431,7 @@ function cloneArea(original) {
   copy.crops.forEach((crop) => {
     crop.id = createId();
     delete crop.plantId; // The copy hasn't been planted yet.
+    delete crop.plantedDate;
   });
   return copy;
 }

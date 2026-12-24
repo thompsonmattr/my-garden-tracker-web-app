@@ -16,8 +16,9 @@ const STORAGE_KEY = "myGardenTracker";
 const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
 
 // Helps us upgrade old data if its layout ever changes.
-// Version 2 added garden plans, 3 added crops in them, and 4 added months.
-const GARDEN_VERSION = 4;
+// Version 2 added garden plans, 3 added crops in them, 4 added months, and
+// 5 gave each spot in a bed its own dates.
+const GARDEN_VERSION = 5;
 
 // Gathers everything into one bundle, for saving and for backups.
 function getGardenData() {
@@ -81,6 +82,7 @@ function fillMissingLists(garden) {
   garden.plans?.forEach((plan) => {
     plan.areas.forEach((area) => {
       area.crops ??= []; // "??=" sets a value only if there isn't one yet.
+      splitIntoSpots(area); // See spots.js
     });
   });
 
@@ -142,6 +144,7 @@ function isValidHarvest(harvest) {
     && Number.isFinite(harvest.quantity)
     && harvest.quantity > 0
     && typeof harvest.notes === "string"
+    && ["undefined", "string"].includes(typeof harvest.spotId)
     && HARVEST_UNITS.some((unit) => unit.value === harvest.unit);
 }
 
@@ -201,6 +204,7 @@ function isValidCrop(crop) {
     && isBetween(crop.amount, 1, MAX_CROP_AMOUNT)
     && ["undefined", "string"].includes(typeof crop.plantId) // Missing until it's planted
     && [crop.monthIn, crop.monthOut, crop.clearedMonth].every(isOptionalMonth)
+    && [crop.plantedDate, crop.clearedDate].every((date) => date === undefined || isDateText(date))
     && Array.isArray(crop.squares)
     && crop.squares.every((square) => isWholeNumber(square?.col) && isWholeNumber(square.row));
 }

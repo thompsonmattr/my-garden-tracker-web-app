@@ -5,7 +5,7 @@
 // hide the rest, so the browser never has to load a new page.
 // ==========================================================
 
-// index.html adds "?v=1.2" to each file name. A new number tells browsers
+// index.html adds "?v=1.3" to each file name. A new number tells browsers
 // to fetch the new files instead of using their saved copies. This reads
 // the number back, so the Backup page can show it.
 const APP_VERSION = new URL(document.currentScript.src).searchParams.get("v");

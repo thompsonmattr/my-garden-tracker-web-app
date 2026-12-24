@@ -8,8 +8,8 @@
 // date order, so we can compare months with < and >. A crop may have:
 //   monthIn       about when you plan to plant it
 //   monthOut      about when you expect to pull it out
-//   clearedMonth  when you really pulled it out
-// Once a crop is planted, its real planting date replaces monthIn.
+// Once a crop is planted or cleared out, its real dates are used instead.
+// Each spot in a bed has its own dates. See spots.js.
 //
 // monthOut is the month the spot opens up. So garlic that comes out in June
 // and okra that goes in in June do not overlap.
@@ -69,12 +69,11 @@ function createMonthOptions(first, last, extra) {
 
 // Returns the first month, and the month when the spot is free again.
 function getCropPeriod(crop) {
-  const plant = findPlant(crop.plantId);
-  const start = plant?.datePlanted.slice(0, 7) ?? crop.monthIn ?? getThisMonth();
+  const start = getPlantedDate(crop)?.slice(0, 7) ?? crop.monthIn ?? getThisMonth();
 
   let end = crop.monthOut ?? FOREVER;
   if (getCropStatus(crop) === "finished") {
-    end = crop.clearedMonth ?? (end < getThisMonth() ? end : getThisMonth());
+    end = getClearedMonth(crop) ?? (end < getThisMonth() ? end : getThisMonth());
   }
   // Even a very quick crop uses its spot for one month.
   return { start, end: end > start ? end : addMonths(start, 1) };
@@ -82,9 +81,8 @@ function getCropPeriod(crop) {
 
 // "Oct 2026 to Jun 2027"
 function describePeriod(crop) {
-  const plant = findPlant(crop.plantId);
-  const start = plant?.datePlanted.slice(0, 7) ?? crop.monthIn;
-  const end = crop.clearedMonth ?? crop.monthOut;
+  const start = getPlantedDate(crop)?.slice(0, 7) ?? crop.monthIn;
+  const end = getClearedMonth(crop) ?? crop.monthOut;
   if (!start && !end) return "No months set";
   return `${start ? formatMonth(start) : "Any time"} to ${end ? formatMonth(end) : "not sure yet"}`;
 }
@@ -124,58 +122,71 @@ function areTogether(a, b, countLate) {
 function getCropsBefore(crop, area) {
   const squares = new Set(getCropSquares(crop, area));
   return getActiveCrops(area)
-    .filter((other) => other !== crop && getCropPeriod(other).end <= getCropPeriod(crop).start)
+    .filter((other) => other !== crop)
     .filter((other) => getCropSquares(other, area).some((square) => squares.has(square)))
+    .filter((other) => getCropPeriod(other).end <= getCropPeriod(crop).start)
     .sort((a, b) => getCropPeriod(a).end.localeCompare(getCropPeriod(b).end));
 }
 
 
 // ---------- Clearing out ----------
 
-function clearOutCrop(crop) {
-  const area = findCropArea(crop);
-  const plant = findPlant(crop.plantId);
-  const next = getActiveCrops(area).filter((other) => getCropsBefore(other, area).includes(crop));
+// Works for one spot or a whole group.
+function clearOutCrops(crops) {
+  const area = findCropArea(crops[0]);
+  const title = getCropTitle(crops[0]);
+  const next = getActiveCrops(area).filter((other) =>
+    getCropsBefore(other, area).some((crop) => crops.includes(crop))
+  );
+  crops.forEach(markCleared);
 
-  crop.monthIn = getCropPeriod(crop).start; // Keeps the history if the plant's card is deleted.
-  crop.clearedMonth = getThisMonth();
-
-  // One card can cover two beds. Finish it when the last bed is cleared.
-  const isGrowingElsewhere = getCurrentPlan().areas
-    .flatMap((other) => other.crops)
-    .some((other) => other.plantId === crop.plantId && getCropStatus(other) === "growing");
-  if (plant && !isGrowingElsewhere) {
+  // One card can cover many spots. Finish it when the last one is cleared.
+  const plant = findPlant(crops[0].plantId);
+  const spotsLeft = getPlantSpots(crops[0].plantId)
+    .filter(({ crop }) => getCropStatus(crop) === "growing").length;
+  if (plant && spotsLeft === 0) {
     plant.stage = "Finished";
   }
 
-  const nextText = next.length > 0 ? ` Next here: ${next.map(getCropTitle).join(", ")}.` : "";
-  updateGarden(`${getCropTitle(crop)} cleared out of ${area.name}.${nextText}`);
+  const nextNames = [...new Set(next.map(getCropTitle))];
+  const leftText = plant && spotsLeft > 0 ? ` ${spotsLeft} still growing.` : "";
+  const nextText = nextNames.length > 0 ? ` Next here: ${nextNames.join(", ")}.` : "";
+  updateGarden(`${title} cleared out of ${area.name}.${leftText}${nextText}`);
 }
 
-function undoClearOut(crop) {
-  delete crop.clearedMonth;
-  const plant = findPlant(crop.plantId);
+function markCleared(crop) {
+  // Keep the planting date here too, in case the card is deleted one day.
+  crop.plantedDate = getPlantedDate(crop);
+  crop.clearedDate = getToday();
+}
+
+function undoClearOut(crops) {
+  crops.forEach(removeClearedDate);
+  const plant = findPlant(crops[0].plantId);
   if (plant?.stage === "Finished") {
     plant.stage = "Harvesting";
   }
-  updateGarden(`${getCropTitle(crop)} is back in its bed.`);
+  updateGarden(`${getCropTitle(crops[0])} is back in its bed.`);
+}
+
+function removeClearedDate(crop) {
+  delete crop.clearedDate;
+  delete crop.clearedMonth;
 }
 
 // Keeps beds in step when you change a plant's stage in My Garden.
 function updateClearedCrops(plant, oldStage) {
-  const crops = plans
-    .flatMap((plan) => plan.areas)
-    .flatMap((area) => area.crops)
-    .filter((crop) => crop.plantId === plant.id);
+  const crops = getPlantSpots(plant.id).map(({ crop }) => crop);
 
   if (plant.stage === "Finished" && oldStage !== "Finished") {
-    crops.forEach((crop) => {
-      crop.monthIn = plant.datePlanted.slice(0, 7);
-      crop.clearedMonth ??= getThisMonth();
-    });
+    crops.filter((crop) => !getClearedMonth(crop)).forEach(markCleared);
   }
+  // Starting it again brings back only the spots that were cleared last.
+  // Any that came out earlier really are gone.
   if (plant.stage !== "Finished" && oldStage === "Finished") {
-    crops.forEach((crop) => { delete crop.clearedMonth; });
+    const getCleared = (crop) => crop.clearedDate ?? crop.clearedMonth ?? "";
+    const lastCleared = crops.map(getCleared).sort().at(-1);
+    crops.filter((crop) => getCleared(crop) === lastCleared).forEach(removeClearedDate);
   }
 }
 
