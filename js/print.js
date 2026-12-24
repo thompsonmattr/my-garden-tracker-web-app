@@ -7,10 +7,10 @@
 
 function printPlan() {
   const plan = getCurrentPlan();
-  const plantedAreas = plan.areas.filter((area) => area.crops.some((crop) => countPlants(crop, area) > 0));
+  const plantedAreas = plan.areas.filter((area) => getCropsInMonth(area).some((crop) => countPlants(crop, area) > 0));
 
   document.getElementById("print-sheet").innerHTML = `
-    <h1>${escapeHtml(plan.name)}</h1>
+    <h1>${escapeHtml(plan.name)}, ${formatMonth(getViewMonth())}</h1>
     <p>${describePlan(plan)}</p>
     <div id="print-map" class="plan-map"></div>
     <p class="map-key">Each square is 1 foot. Dashed outlines are beds you want.</p>
@@ -31,9 +31,9 @@ function createPrintedShoppingList(plan) {
 
 function createPrintedBed(area) {
   const drawings = { raised: createSquares, ground: createRows, container: createPot };
-  const plantedCrops = area.crops.filter((crop) => countPlants(crop, area) > 0);
+  const plantedCrops = getCropsInMonth(area).filter((crop) => countPlants(crop, area) > 0);
   const crops = plantedCrops.map((crop) =>
-    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${CROP_STATUSES[getCropStatus(crop)]}. ${describePlanting(crop, area)}</span></li>`
+    `<li><strong>${escapeHtml(getCropTitle(crop))}</strong> <span>${CROP_STATUSES[getCropStatus(crop)]}. ${describePlanting(crop, area)}. ${describePeriod(crop)}</span></li>`
   );
   const notes = area.notes ? `<p class="full-notes">${escapeHtml(area.notes)}</p>` : "";
 

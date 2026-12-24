@@ -90,49 +90,56 @@ function getPlantsPerBlock(crop) {
   return crop.spacing <= 12 ? Math.floor(12 / crop.spacing) ** 2 : 1;
 }
 
-// Makes a list of every square in use, such as "2,5" for column 2, row 5.
-// Returns null if two plantings collide or something sticks out of the bed.
-function getUsedSquares(area) {
-  const grid = getBedGrid(area);
-  const used = new Set();
+// Lists every square a crop covers, such as "2,5" for column 2, row 5.
+function getCropSquares(crop, area) {
+  const block = getBlockSize(crop, area);
+  return crop.squares.flatMap(({ col, row }) => getBlockSquares(block, col, row));
+}
 
-  for (const crop of area.crops) {
-    const block = getBlockSize(crop, area);
-    for (const { col, row } of crop.squares) {
-      for (let c = col; c < col + block.cols; c++) {
-        for (let r = row; r < row + block.rows; r++) {
-          const key = `${c},${r}`;
-          if (c >= grid.cols || r >= grid.rows || used.has(key)) {
-            return null;
-          }
-          used.add(key);
-        }
-      }
+function getBlockSquares(block, col, row) {
+  const squares = [];
+  for (let c = col; c < col + block.cols; c++) {
+    for (let r = row; r < row + block.rows; r++) {
+      squares.push(`${c},${r}`);
     }
   }
-  return used;
+  return squares;
 }
 
-// The squares you can't plant in. Finished crops don't block anything.
-function getBlockedSquares(area) {
-  return getUsedSquares({ ...area, crops: getActiveCrops(area) }) ?? new Set();
-}
-
-// Plants a block, taking over the space of any finished crop beneath it.
-// The finished plant's own card and harvests in My Garden don't change.
-function plantBlock(crop, area, spot) {
-  const block = getBlockSize(crop, area);
-  area.crops
-    .filter((other) => getCropStatus(other) === "finished")
-    .forEach((finished) => {
-      const old = getBlockSize(finished, area);
-      finished.squares = finished.squares.filter(({ col, row }) => {
-        const isInTheWay = col < spot.col + block.cols && spot.col < col + old.cols
-          && row < spot.row + block.rows && spot.row < row + old.rows;
-        return !isInTheWay;
-      });
+// Finds the squares this crop can't use, and which crop is in the way.
+// Other crops only block it if they need the ground at the same time.
+function getBlockedSquares(crop, area) {
+  const blocked = new Map();
+  getActiveCrops(area)
+    .filter((other) => other.id === crop.id || areTogether(crop, other, true)) // See seasons.js
+    .forEach((other) => {
+      getCropSquares(other, area).forEach((square) => blocked.set(square, other));
     });
-  crop.squares.push(spot);
+  return blocked;
+}
+
+// Checks that a crop's own squares are inside the bed and don't collide.
+function doSquaresFit(crop, area) {
+  const grid = getBedGrid(area);
+  const squares = getCropSquares(crop, area);
+  const isInside = squares.every((square) => {
+    const [col, row] = square.split(",").map(Number);
+    return col < grid.cols && row < grid.rows;
+  });
+  return isInside && new Set(squares).size === squares.length;
+}
+
+// Finds a crop that wants one of these squares at the same time.
+function findClash(crop, area) {
+  if (area.type !== "raised") return undefined;
+  const squares = new Set(getCropSquares(crop, area));
+  return getActiveCrops(area).find((other) => {
+    // Two crops that are both really growing are both there today.
+    const areBothGrowing = getCropStatus(crop) === "growing" && getCropStatus(other) === "growing";
+    return other.id !== crop.id
+      && areTogether(crop, other, areBothGrowing)
+      && getCropSquares(other, area).some((square) => squares.has(square));
+  });
 }
 
 // Checks whether a crop's block fits with its top left corner here.
@@ -143,12 +150,7 @@ function canPlantAt(crop, area, col, row, used) {
   if (col + block.cols > grid.cols || row + block.rows > grid.rows) {
     return false;
   }
-  for (let c = col; c < col + block.cols; c++) {
-    for (let r = row; r < row + block.rows; r++) {
-      if (used.has(`${c},${r}`)) return false;
-    }
-  }
-  return true;
+  return !getBlockSquares(block, col, row).some((square) => used.has(square));
 }
 
 
@@ -163,9 +165,9 @@ function getPlantsPerRow(crop, area) {
   return Math.max(1, Math.floor((getRowLength(area) * 12) / crop.spacing));
 }
 
-// The feet needed for every row in use, side by side.
-function getRowsWidth(area) {
-  const inches = getActiveCrops(area).reduce((total, crop) => total + crop.amount * crop.rowSpacing, 0);
+// The feet needed for every row in the ground that month, side by side.
+function getRowsWidth(area, month = getViewMonth()) {
+  const inches = getCropsInMonth(area, month).reduce((total, crop) => total + crop.amount * crop.rowSpacing, 0);
   return roundQuantity(inches / 12);
 }
 
@@ -178,25 +180,48 @@ function countPlants(crop, area) {
   return crop.amount; // Containers simply store the number of plants.
 }
 
-// Returns a warning if a bed is too crowded, or "" if it's fine.
-// Raised beds can't be: the app won't let two plantings share a square.
+// Returns a warning if a bed has a problem now or later, or "" if it's fine.
 function getCrowdingWarning(area) {
+  for (const crop of getActiveCrops(area)) {
+    const other = findClash(crop, area);
+    if (other) {
+      return `${getCropTitle(crop)} and ${getCropTitle(other)} need the same squares at the same time. Change their months, or clear one out.`;
+    }
+  }
+
+  // A bed can only get more crowded when something goes in, so checking
+  // today and each planting month is enough.
+  const thisMonth = getThisMonth();
+  const months = getActiveCrops(area)
+    .map((crop) => getCropPeriod(crop).start)
+    .filter((month) => month > thisMonth)
+    .sort();
+  for (const month of [thisMonth, ...months]) {
+    const warning = getCrowdingInMonth(area, month);
+    if (warning) {
+      return `Too crowded${month === thisMonth ? "" : ` in ${formatMonth(month)}`}: ${warning}`;
+    }
+  }
+  return "";
+}
+
+function getCrowdingInMonth(area, month) {
   if (area.type === "ground") {
     const available = Math.min(area.width, area.length);
-    const needed = getRowsWidth(area);
+    const needed = getRowsWidth(area, month);
     if (needed > available) {
-      return `Too crowded: these rows need ${needed} ft side by side, and the plot has ${available} ft.`;
+      return `these rows need ${needed} ft side by side, and the plot has ${available} ft.`;
     }
   }
 
   if (area.type === "container") {
-    const crops = getActiveCrops(area);
+    const crops = getCropsInMonth(area, month);
     const plantCount = crops.reduce((total, crop) => total + crop.amount, 0);
     const spaceNeeded = crops.reduce((total, crop) => total + crop.amount * crop.spacing ** 2, 0);
     const spaceAvailable = getSquareFeet(area) * 144; // 144 square inches in a square foot
     // One big plant alone in a pot is normal, so don't warn about that.
     if (plantCount > 1 && spaceNeeded > spaceAvailable) {
-      return "Too crowded: these plants need a bigger container, or fewer plants.";
+      return "these plants need a bigger container, or fewer plants.";
     }
   }
   return "";

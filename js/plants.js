@@ -179,13 +179,17 @@ function savePlantForm(event) {
 
   if (editingPlantId) {
     // Copy the new details over the old ones. The id stays the same.
-    Object.assign(findPlant(editingPlantId), plantDetailsFromForm);
+    const plant = findPlant(editingPlantId);
+    const oldStage = plant.stage;
+    Object.assign(plant, plantDetailsFromForm);
+    updateClearedCrops(plant, oldStage); // See seasons.js
     updateGarden(`${title} updated.`);
   } else {
     const plant = { id: createId(), ...plantDetailsFromForm };
     plants.push(plant);
     if (cropBeingPlanted) {
       cropBeingPlanted.plantId = plant.id; // Link the plan to the plant.
+      updateClearedCrops(plant); // In case you chose Finished straight away.
     }
     updateGarden(`${title} added to your garden.`);
   }

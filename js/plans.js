@@ -135,9 +135,11 @@ function renderPlans() {
   document.getElementById("plans-empty").hidden = Boolean(plan);
   document.getElementById("bed-view").hidden = !bed;
   document.getElementById("plan-view").hidden = !plan || Boolean(bed);
+  document.getElementById("month-bar").hidden = !plan;
   if (!plan) {
     return;
   }
+  renderMonthBar(plan); // See seasons.js
   if (bed) {
     renderBed(bed); // See beds.js
     return;
@@ -194,7 +196,7 @@ function createMapArea(area, plan) {
     const bedStatus = getBedStatus(area);
     classes.push(`bed-${bedStatus}`);
     statusLabel = BED_STATUSES[bedStatus];
-    cropNames = getActiveCrops(area).map((crop) => crop.name).join(", ");
+    cropNames = getCropsInMonth(area).map((crop) => crop.name).join(", ");
   }
 
   const percent = (feet, total) => `${(feet / total) * 100}%`;
@@ -265,15 +267,13 @@ function renderAreaPanel(plan) {
     </div>`;
 }
 
-// One line for each status that has crops, such as "Growing: Tomato ×2".
+// One line for each crop, such as "Growing: Tomato ×2, Mar 2027 to Jul 2027".
+// Cleared crops are listed when you open the bed.
 function describeCropsByStatus(area) {
-  const lines = Object.entries(CROP_STATUSES).map(([status, label]) => {
-    const crops = area.crops.filter((crop) => getCropStatus(crop) === status);
-    return crops.length > 0
-      ? `<p><strong>${label}:</strong> ${escapeHtml(describeCrops(area, crops))}</p>`
-      : "";
-  });
-  return lines.join("") || "<p>No crops yet.</p>";
+  const lines = getActiveCrops(area).map((crop) => `
+    <p><strong>${CROP_STATUSES[getCropStatus(crop)]}:</strong>
+      ${escapeHtml(describeCrops(area, [crop]))}, ${describePeriod(crop)}</p>`);
+  return lines.join("") || "<p>Nothing growing or planned.</p>";
 }
 
 // A plain list of areas. It helps when something is too small to tap.
@@ -426,6 +426,8 @@ function cloneArea(original) {
   // would share one list, and changing one would change the other.
   const copy = structuredClone(original);
   copy.id = createId();
+  // History belongs to the real bed, so leave out what was cleared.
+  copy.crops = copy.crops.filter((crop) => getCropStatus(crop) !== "finished");
   copy.crops.forEach((crop) => {
     crop.id = createId();
     delete crop.plantId; // The copy hasn't been planted yet.
@@ -594,7 +596,8 @@ function checkAreaForm(area, plan) {
   if (crops.length > 0) {
     if (area.type !== findArea(editingAreaId).type) {
       showFormError(fields.areaType, "Remove its crops before changing the type.");
-    } else if (area.type === "raised" && getUsedSquares({ ...area, crops }) === null) {
+    } else if (area.type === "raised"
+      && crops.some((crop) => getCropStatus(crop) !== "finished" && !doSquaresFit(crop, area))) {
       showFormError(fields.areaWidth, "Some planted squares would be cut off. Clear them first.");
     }
   }

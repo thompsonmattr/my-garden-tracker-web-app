@@ -738,6 +738,31 @@ a.button { text-decoration: none; }
 
 .shopping-list span { color: var(--text-soft); }
 
+/* For screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Which month the map shows */
+.field.month-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.month-bar .button-outline { width: 48px; padding: 0; }
+.month-bar .button { min-height: 44px; }
+.month-bar p { flex-basis: 100%; color: var(--text-soft); }
+
+.crop-groups h3 { margin: 1.25rem 0 0.6rem; font-size: 1.1rem; }
+.crop-groups h3:first-child { margin-top: 0; }
+
 /* One bed, opened up */
 .bed-title { margin: 1.25rem 0 0; font-size: 1.75rem; overflow-wrap: anywhere; }
 .bed-warning { margin: 1rem 0 0; }

@@ -49,7 +49,8 @@ function getBrushCrop() {
 function openBed(areaId) {
   openBedId = areaId;
   // Start with something that still needs planting, if there is one.
-  brushCropId = getOpenBed().crops.find((crop) => getCropStatus(crop) === "planned")?.id ?? null;
+  brushCropId = getCropsInMonth(getOpenBed())
+    .find((crop) => getCropStatus(crop) === "planned")?.id ?? null;
   renderPlans();
   window.scrollTo(0, 0);
   document.getElementById("close-bed").focus();
@@ -80,8 +81,28 @@ function renderBed(area) {
   if (area.type === "ground") bedDiagram.innerHTML = createRows(area);
   if (area.type === "container") bedDiagram.innerHTML = createPot(area);
 
-  document.getElementById("crop-list").innerHTML = area.crops
-    .map((crop) => createCropItem(crop, area))
+  renderCropGroups(area);
+}
+
+// Lists the crops for the month on screen first, then everything else.
+function renderCropGroups(area) {
+  const month = getViewMonth();
+  const now = getCropsInMonth(area);
+  const others = area.crops
+    .filter((crop) => !now.includes(crop))
+    .sort((a, b) => getCropPeriod(a).start.localeCompare(getCropPeriod(b).start));
+  const isCleared = (crop) => getCropStatus(crop) === "finished";
+
+  const groups = [
+    { title: month === getThisMonth() ? "This month" : formatMonth(month), crops: now },
+    { title: "Other months", crops: others.filter((crop) => !isCleared(crop)) },
+    { title: "Cleared out", crops: others.filter(isCleared).reverse() },
+  ];
+  document.getElementById("crop-list").innerHTML = groups
+    .filter((group) => group.crops.length > 0)
+    .map((group) => `
+      <h3>${group.title}</h3>
+      <ul class="crop-list">${group.crops.map((crop) => createCropItem(crop, area)).join("")}</ul>`)
     .join("");
 }
 
@@ -122,11 +143,18 @@ function createSquares(area) {
     `grid-column: ${col + 1} / span ${cols}; grid-row: ${row + 1} / span ${rows}`;
 
   // First the planted blocks...
-  const planted = area.crops.flatMap((crop) => {
+  const used = new Set();
+  const planted = getCropsInMonth(area).flatMap((crop) => {
     const block = getBlockSize(crop, area);
     const count = getPlantsPerBlock(crop);
     const status = CROP_STATUSES[getCropStatus(crop)];
-    return crop.squares.map(({ col, row }) => `
+    // Skip anything hidden under another crop, or outside a bed that shrank.
+    const visible = crop.squares.filter(({ col, row }) => {
+      if (!canPlantAt(crop, area, col, row, used)) return false;
+      getBlockSquares(block, col, row).forEach((square) => used.add(square));
+      return true;
+    });
+    return visible.map(({ col, row }) => `
       <button type="button" class="square ${getCropColor(crop, area)}" data-square="${col},${row}"
         style="${place(col, row, block.cols, block.rows)}"
         aria-label="${escapeHtml(getCropTitle(crop))}, ${count} per spot, ${status}, column ${col + 1}, row ${row + 1}">
@@ -135,7 +163,6 @@ function createSquares(area) {
   });
 
   // ...then a button for every square that is still empty.
-  const used = getUsedSquares(area) ?? new Set();
   const empty = [];
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
@@ -159,9 +186,7 @@ function createRows(area) {
   // If the rows don't fit, shrink them all so you can still see them.
   const scale = Math.max(available, getRowsWidth(area));
 
-  // Finished rows go last, so they only show if there is space left over.
-  const finished = area.crops.filter((crop) => getCropStatus(crop) === "finished");
-  const stripes = [...getActiveCrops(area), ...finished].flatMap((crop) => {
+  const stripes = getCropsInMonth(area).flatMap((crop) => {
     const thickness = (crop.rowSpacing / 12 / scale) * 100;
     const dotGap = 100 / getPlantsPerRow(crop, area);
     return Array.from({ length: crop.amount }, () => `
@@ -172,12 +197,12 @@ function createRows(area) {
   });
 
   return `<div class="row-plot ${isWide ? "is-wide" : "is-tall"}" role="img"
-    aria-label="${escapeHtml(describeCrops(area) || "Empty plot")}"
+    aria-label="${escapeHtml(describeCrops(area, getCropsInMonth(area)) || "Empty plot")}"
     style="--shape: ${area.width / area.length}">${stripes.join("")}</div>`;
 }
 
 function createPot(area) {
-  const crops = area.crops.map((crop) =>
+  const crops = getCropsInMonth(area).map((crop) =>
     `<p class="${getCropColor(crop, area)}">${escapeHtml(crop.name)} ×${crop.amount}</p>`
   );
   return `<div class="pot">${crops.join("") || "<p>Empty</p>"}</div>`;
@@ -211,9 +236,12 @@ function createCropItem(crop, area) {
     controls = `
       <button type="button" class="button ${isBrush ? "button-primary" : "button-outline"}"
         data-crop-action="brush" data-crop="${id}" aria-pressed="${isBrush}"
-        aria-label="Place ${title}">${isBrush ? "Placing" : "Place this"}</button>
-      ${button("fill", "Fill bed", "Fill the bed with")}
-      ${button("clear", "Clear", "Clear every square of")}`;
+        aria-label="Place ${title}">${isBrush ? "Placing" : "Place this"}</button>`;
+    // Leave these off a growing crop, where a stray tap would lose its place.
+    if (status === "planned") {
+      controls += button("fill", "Fill bed", "Fill the bed with")
+        + button("clear", "Unplace", "Remove every square of");
+    }
   } else {
     const unit = area.type === "ground" ? "row" : "plant";
     controls = `
@@ -224,13 +252,17 @@ function createCropItem(crop, area) {
 
   // If a linked plant is deleted later, the crop goes back to "To plant".
   let gardenButtons = "";
-  if (status !== "planned") {
+  if (findPlant(crop.plantId)) {
     gardenButtons = button("view", "✓ In My Garden", "View in My Garden:");
-  } else if (countPlants(crop, area) > 0) {
+  } else if (status === "planned" && countPlants(crop, area) > 0) {
     gardenButtons = button("plant", "Add to My Garden", "Add to My Garden:", "button-outline")
       + createLinkButton(crop); // See status.js
   }
+  if (status === "finished" && findPlant(crop.plantId)) {
+    gardenButtons += button("undoClearOut", "Undo", "Undo clearing out");
+  }
   if (status === "growing") {
+    gardenButtons = button("clearOut", "Cleared out", "Mark as cleared out:", "button-outline") + gardenButtons;
     gardenButtons += button("unlink", "Not planted", "Mark as not planted:");
   }
 
@@ -241,6 +273,7 @@ function createCropItem(crop, area) {
         <div>
           <strong>${title}</strong>
           <p>${CROP_STATUSES[status]}. ${describePlanting(crop, area)}</p>
+          <p>${describePeriod(crop)}</p>
         </div>
       </div>
       <div class="crop-controls">${controls}</div>
@@ -277,11 +310,11 @@ function tapSquare(col, row) {
   // Tapping a placed crop clears that spot. A crop that is really growing
   // shows its details instead, so a stray tap can't erase where it is. To
   // move a growing crop, choose "Place this" on it first.
-  const plantedCrop = getActiveCrops(area).find((crop) =>
+  const plantedCrop = getCropsInMonth(area).find((crop) =>
     crop.squares.some((square) => square.col === col && square.row === row)
   );
-  if (plantedCrop && getCropStatus(plantedCrop) === "growing" && plantedCrop.id !== brushCropId) {
-    openPlantDetails(plantedCrop.plantId);
+  if (plantedCrop && getCropStatus(plantedCrop) !== "planned" && plantedCrop.id !== brushCropId) {
+    if (findPlant(plantedCrop.plantId)) openPlantDetails(plantedCrop.plantId);
     return;
   }
   if (plantedCrop) {
@@ -299,21 +332,42 @@ function tapSquare(col, row) {
     return;
   }
 
+  if (!isCropInMonth(crop, getViewMonth())) {
+    showMessage(`${crop.name} isn't in the ground in ${formatMonth(getViewMonth())}. Choose "Place this" to go to its month.`);
+    return;
+  }
+
   const spot = findSpotNear(crop, area, col, row);
   if (!spot) {
+    const inTheWay = getBlockedSquares(crop, area).get(`${col},${row}`);
+    if (inTheWay && inTheWay !== crop) {
+      showMessage(describeBlocker(crop, inTheWay));
+      return;
+    }
     const block = getBlockSize(crop, area);
     showMessage(`${crop.name} needs ${block.cols} × ${block.rows} empty squares here.`);
     return;
   }
-  plantBlock(crop, area, spot); // See crops.js
+  crop.squares.push(spot);
   updateGarden();
   focusOn(`[data-square="${spot.col},${spot.row}"]`);
+}
+
+// Explains which crop has this square, and what to do about it.
+function describeBlocker(crop, other) {
+  const title = getCropTitle(other);
+  if (getCropStatus(other) === "growing" && other.monthOut && other.monthOut <= getThisMonth()) {
+    return `${title} is still there. Mark it cleared out first.`;
+  }
+  return other.monthOut
+    ? `${title} is there ${describePeriod(other)}. Change the months to share this square.`
+    : `${title} is there with no month out. Edit it and set one to share this square.`;
 }
 
 // A large plant covers several squares. This tries each position that
 // includes the tapped square, so tapping near an edge still works.
 function findSpotNear(crop, area, col, row) {
-  const used = getBlockedSquares(area);
+  const used = getBlockedSquares(crop, area);
   const block = getBlockSize(crop, area);
 
   for (let r = row; r > row - block.rows; r--) {
@@ -330,20 +384,16 @@ function fillBed(crop) {
   const area = getOpenBed();
   const grid = getBedGrid(area);
   const block = getBlockSize(crop, area);
-  const used = getBlockedSquares(area);
+  const used = getBlockedSquares(crop, area);
   let added = 0;
 
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       if (canPlantAt(crop, area, col, row, used)) {
-        plantBlock(crop, area, { col, row });
+        crop.squares.push({ col, row });
         added += 1;
         // Mark the block as used, so the next one doesn't land on it.
-        for (let c = col; c < col + block.cols; c++) {
-          for (let r = row; r < row + block.rows; r++) {
-            used.add(`${c},${r}`);
-          }
-        }
+        getBlockSquares(block, col, row).forEach((square) => used.set(square, crop));
       }
     }
   }
@@ -377,9 +427,15 @@ function handleCropAction(action, cropId) {
 
   if (action === "brush") {
     brushCropId = cropId;
+    showCropMonth(crop); // See seasons.js
     renderPlans();
   }
-  if (action === "fill") fillBed(crop);
+  if (action === "fill") {
+    showCropMonth(crop);
+    fillBed(crop);
+  }
+  if (action === "clearOut") clearOutCrop(crop);
+  if (action === "undoClearOut") undoClearOut(crop);
   if (action === "clear") {
     crop.squares = [];
     updateGarden();
@@ -437,9 +493,10 @@ function openCropForm(cropId = null) {
   clearFormErrors(cropForm);
   const area = getOpenBed();
   const fields = cropForm.elements;
+  const crop = cropId ? findCrop(cropId) : null;
+  showMonthFields(crop);
 
-  if (cropId) {
-    const crop = findCrop(cropId);
+  if (crop) {
     const isListed = CROPS.some((listed) => listed.name === crop.name);
     fields.cropChoice.value = isListed ? crop.name : OTHER_CROP;
     fields.cropName.value = isListed ? "" : crop.name;
@@ -458,6 +515,24 @@ function openCropForm(cropId = null) {
   document.getElementById("crop-form-title").textContent = cropId ? "Edit crop" : "Add a crop";
   document.getElementById("crop-form-submit").textContent = cropId ? "Save changes" : "Add crop";
   cropFormDialog.showModal();
+}
+
+function showMonthFields(crop) {
+  const fields = cropForm.elements;
+  const thisMonth = getThisMonth();
+  const lastMonth = addMonths(thisMonth, 36);
+  const isPlanted = Boolean(crop && findPlant(crop.plantId));
+
+  // A planted crop already has a real planting date, on its card.
+  document.getElementById("crop-month-in-field").hidden = isPlanted;
+  // You can't plan to plant in the past, so start from this month.
+  const monthIn = crop ? crop.monthIn ?? thisMonth : getLaterMonth(getViewMonth(), thisMonth);
+  fields.cropMonthIn.innerHTML = createMonthOptions(thisMonth, lastMonth, monthIn);
+  fields.cropMonthIn.value = monthIn;
+
+  fields.cropMonthOut.innerHTML = `<option value="">Not sure yet</option>`
+    + createMonthOptions(thisMonth, lastMonth, crop?.monthOut);
+  fields.cropMonthOut.value = crop?.monthOut ?? "";
 }
 
 function fillSuggestedSpacing() {
@@ -487,6 +562,8 @@ function saveCropForm(event) {
     start: fields.cropStart.value,
     spacing: roundQuantity(Number(fields.cropSpacing.value)),
     rowSpacing: roundQuantity(Number(fields.cropRowSpacing.value)),
+    monthIn: fields.cropMonthIn.value,
+    monthOut: fields.cropMonthOut.value || undefined, // Blank means not sure yet
   };
 
   if (!checkCropForm(cropFromForm, area)) {
@@ -495,12 +572,15 @@ function saveCropForm(event) {
   cropFormDialog.close();
 
   if (editingCropId) {
-    Object.assign(findCrop(editingCropId), cropFromForm);
+    const crop = findCrop(editingCropId);
+    Object.assign(crop, cropFromForm);
+    showCropMonth(crop);
     updateGarden(`${getCropTitle(cropFromForm)} updated.`);
   } else {
     const crop = { id: createId(), ...cropFromForm, amount: 1, squares: [] };
     area.crops.push(crop);
     brushCropId = crop.id;
+    showCropMonth(crop);
     updateGarden(`${getCropTitle(crop)} added.`);
   }
 }
@@ -519,15 +599,21 @@ function checkCropForm(crop, area) {
   if (!isGoodSpacing(crop.spacing)) {
     showFormError(fields.cropSpacing, spacingHelp);
   } else if (editingCropId && area.type === "raised") {
-    // Wider spacing can make plants need more squares. Try it on a copy of
-    // the bed first, and only accept it if everything still fits.
-    const testBed = {
-      ...area,
-      crops: area.crops.map((other) => (other.id === editingCropId ? { ...other, ...crop } : other)),
-    };
-    if (getUsedSquares(testBed) === null) {
+    // Try the changes on a copy of the crop first, and only accept them if
+    // its squares still fit and nothing else needs them at the same time.
+    const testCrop = { ...findCrop(editingCropId), ...crop };
+    const clash = findClash(testCrop, area);
+    if (!doSquaresFit(testCrop, area)) {
       showFormError(fields.cropSpacing, "The planted squares won't fit with that spacing. Clear some first.");
+    } else if (clash) {
+      showFormError(fields.cropMonthOut,
+        `${getCropTitle(clash)} has some of the same squares (${describePeriod(clash)}). Change the months, or clear those squares first.`);
     }
+  }
+
+  const start = editingCropId ? getCropPeriod({ ...findCrop(editingCropId), ...crop }).start : crop.monthIn;
+  if (crop.monthOut && crop.monthOut < start) {
+    showFormError(fields.cropMonthOut, `Choose ${formatMonth(start)} or later.`);
   }
 
   if (area.type === "ground" && !isGoodSpacing(crop.rowSpacing)) {

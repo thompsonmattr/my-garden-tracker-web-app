@@ -16,8 +16,8 @@ const STORAGE_KEY = "myGardenTracker";
 const DAMAGED_COPY_KEY = "myGardenTracker-damaged";
 
 // Helps us upgrade old data if its layout ever changes.
-// Version 2 added garden plans, and version 3 added crops in them.
-const GARDEN_VERSION = 3;
+// Version 2 added garden plans, 3 added crops in them, and 4 added months.
+const GARDEN_VERSION = 4;
 
 // Gathers everything into one bundle, for saving and for backups.
 function getGardenData() {
@@ -183,6 +183,12 @@ function isValidArea(area) {
     && (area.crops ?? []).every(isValidCrop);
 }
 
+// Months look like "2027-06". Crops don't need to have them.
+function isOptionalMonth(month) {
+  return month === undefined
+    || (typeof month === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(month));
+}
+
 function isValidCrop(crop) {
   const isWholeNumber = (number) => Number.isInteger(number) && number >= 0;
   return typeof crop?.id === "string"
@@ -194,6 +200,7 @@ function isValidCrop(crop) {
     && Number.isInteger(crop.amount)
     && isBetween(crop.amount, 1, MAX_CROP_AMOUNT)
     && ["undefined", "string"].includes(typeof crop.plantId) // Missing until it's planted
+    && [crop.monthIn, crop.monthOut, crop.clearedMonth].every(isOptionalMonth)
     && Array.isArray(crop.squares)
     && crop.squares.every((square) => isWholeNumber(square?.col) && isWholeNumber(square.row));
 }

@@ -7,7 +7,7 @@
   <title>My Garden Tracker</title>
   <!-- When you publish a change, raise the number after "?v=" on every
        file here and at the bottom, so browsers fetch the new version. -->
-  <link rel="stylesheet" href="css/styles.css?v=1.1">
+  <link rel="stylesheet" href="css/styles.css?v=1.2">
 </head>
 <body>
 
@@ -136,6 +136,16 @@
         </div>
 
         <!-- Everything below belongs to the plan that is open. -->
+        <!-- Choose which month the map and beds show. See seasons.js. -->
+        <div id="month-bar" class="field filter-row month-bar" hidden>
+          <button type="button" id="month-back" class="button button-outline" aria-label="One month earlier">←</button>
+          <label for="month-picker" class="visually-hidden">Month to show</label>
+          <select id="month-picker"></select>
+          <button type="button" id="month-forward" class="button button-outline" aria-label="One month later">→</button>
+          <button type="button" id="month-today" class="button button-quiet">Today</button>
+          <p id="month-hint" role="status"></p>
+        </div>
+
         <div id="plan-view" hidden>
           <div class="field filter-row plan-bar">
             <label for="plan-picker">Plan</label>
@@ -182,7 +192,7 @@
               <div id="shopping-section" class="shopping" hidden>
                 <h2>Seeds and plants you still need</h2>
                 <ul id="shopping-list" class="shopping-list"></ul>
-                <p class="map-key">For everything not planted yet, including in beds you want. Seed counts allow 2 per spot.</p>
+                <p class="map-key">For everything not planted yet, in every season, including in beds you want. Seed counts allow 2 per spot.</p>
               </div>
             </div>
           </div>
@@ -204,7 +214,7 @@
               <button type="button" id="add-crop" class="button button-primary">
                 <svg class="icon"><use href="#icon-plus"></use></svg>Add Crop
               </button>
-              <ul id="crop-list" class="crop-list"></ul>
+              <div id="crop-list" class="crop-groups"></div>
               <p class="map-key">Suggested spacing is based on Texas A&amp;M AgriLife and NC State Extension guides. Check your seed packet, and edit any crop to match it.</p>
             </div>
           </div>
@@ -612,7 +622,17 @@
           <input id="cropRowSpacing" name="cropRowSpacing" type="number" min="1" step="any" inputmode="decimal" aria-describedby="cropRowSpacing-error">
           <p id="cropRowSpacing-error" class="field-error"></p>
         </div>
+        <div class="field" id="crop-month-in-field">
+          <label for="cropMonthIn">Goes in around</label>
+          <select id="cropMonthIn" name="cropMonthIn"></select>
+        </div>
+        <div class="field">
+          <label for="cropMonthOut">Comes out around</label>
+          <select id="cropMonthOut" name="cropMonthOut" aria-describedby="cropMonthOut-error"></select>
+          <p id="cropMonthOut-error" class="field-error"></p>
+        </div>
       </div>
+      <p class="form-hint">Another crop can use the same spot once this one comes out.</p>
       <div class="dialog-actions">
         <button type="button" class="button button-quiet" data-close-dialog>Cancel</button>
         <button type="submit" id="crop-form-submit" class="button button-primary">Add crop</button>
@@ -670,18 +690,19 @@
 
   <!-- JavaScript loads last, so the page above already exists when it runs.
        Order matters: helpers first, because the other files use them. -->
-  <script src="js/helpers.js?v=1.1"></script>
-  <script src="js/storage.js?v=1.1"></script>
-  <script src="js/plants.js?v=1.1"></script>
-  <script src="js/harvests.js?v=1.1"></script>
-  <script src="js/tasks.js?v=1.1"></script>
-  <script src="js/notes.js?v=1.1"></script>
-  <script src="js/crops.js?v=1.1"></script>
-  <script src="js/plans.js?v=1.1"></script>
-  <script src="js/beds.js?v=1.1"></script>
-  <script src="js/status.js?v=1.1"></script>
-  <script src="js/print.js?v=1.1"></script>
-  <script src="js/backup.js?v=1.1"></script>
-  <script src="js/app.js?v=1.1"></script>
+  <script src="js/helpers.js?v=1.2"></script>
+  <script src="js/storage.js?v=1.2"></script>
+  <script src="js/plants.js?v=1.2"></script>
+  <script src="js/harvests.js?v=1.2"></script>
+  <script src="js/tasks.js?v=1.2"></script>
+  <script src="js/notes.js?v=1.2"></script>
+  <script src="js/crops.js?v=1.2"></script>
+  <script src="js/plans.js?v=1.2"></script>
+  <script src="js/beds.js?v=1.2"></script>
+  <script src="js/seasons.js?v=1.2"></script>
+  <script src="js/status.js?v=1.2"></script>
+  <script src="js/print.js?v=1.2"></script>
+  <script src="js/backup.js?v=1.2"></script>
+  <script src="js/app.js?v=1.2"></script>
 </body>
 </html>

@@ -5,14 +5,14 @@
 // Garden (crop.plantId), and its status comes from that plant:
 //   No linked plant            -> "planned"
 //   Linked plant               -> "growing"
-//   Linked plant is Finished   -> "finished"
+//   Linked plant is Finished, or the crop was cleared out -> "finished"
 // So when you update a plant in My Garden, the plan updates too.
 // ==========================================================
 
 const CROP_STATUSES = {
   planned: "To plant",
   growing: "Growing",
-  finished: "Finished",
+  finished: "Cleared out",
 };
 
 const BED_STATUSES = {
@@ -20,7 +20,7 @@ const BED_STATUSES = {
   planned: "To plant",
   partly: "Partly planted",
   planted: "Planted",
-  finished: "Finished",
+  finished: "Cleared out later",
 };
 
 let linkingCropId = null; // The crop the "link a plant" pop-up is for
@@ -32,13 +32,15 @@ const linkPlantPicker = document.getElementById("link-plant-picker");
 // ---------- Working out the status ----------
 
 function getCropStatus(crop) {
+  if (crop.clearedMonth) return "finished"; // See seasons.js
   const plant = findPlant(crop.plantId);
   if (!plant) return "planned";
   return plant.stage === "Finished" ? "finished" : "growing";
 }
 
+// What a bed looks like in the month the map is showing.
 function getBedStatus(area) {
-  const statuses = area.crops
+  const statuses = getCropsInMonth(area)
     // A crop you added but haven't given any squares doesn't count yet.
     .filter((crop) => crop.plantId || countPlants(crop, area) > 0)
     .map(getCropStatus);
@@ -71,7 +73,10 @@ function findCropsByStatus(plan, status) {
 
 // The colors for the map. Printed plans use this too.
 function createMapKey() {
-  const items = Object.entries(BED_STATUSES).map(([status, label]) =>
+  // Gray only appears when you look back at past months.
+  const isPast = getViewMonth() < getThisMonth();
+  const shown = Object.entries(BED_STATUSES).filter(([status]) => status !== "finished" || isPast);
+  const items = shown.map(([status, label]) =>
     `<li><span class="key-swatch bed-${status}"></span>${label}</li>`
   );
   return `<ul class="status-key">${items.join("")}</ul>`;
@@ -79,7 +84,8 @@ function createMapKey() {
 
 function renderStatusLists(plan) {
   const growing = findCropsByStatus(plan, "growing");
-  const planned = findCropsByStatus(plan, "planned");
+  const planned = findCropsByStatus(plan, "planned")
+    .sort((a, b) => getCropPeriod(a.crop).start.localeCompare(getCropPeriod(b.crop).start));
 
   document.getElementById("map-status-key").innerHTML = createMapKey();
   document.getElementById("status-lists").hidden = growing.length + planned.length === 0;
@@ -91,14 +97,23 @@ function renderStatusLists(plan) {
 
 function createGrowingItem({ crop, area }) {
   const plant = findPlant(crop.plantId);
+  const out = crop.monthOut
+    ? `Out around ${formatMonth(crop.monthOut)}`
+    : "No month out yet";
   return createStatusItem(crop, area,
-    `${plant.stage}, planted ${describeDaysAgo(plant.datePlanted)}`,
-    createCropButton("view", "Details", "View details for", crop));
+    `${plant.stage}, planted ${describeDaysAgo(plant.datePlanted)}. ${out}`,
+    createCropButton("clearOut", "Cleared out", "Mark as cleared out:", crop, "button-outline")
+    + createCropButton("view", "Details", "View details for", crop));
 }
 
 function createPlannedItem({ crop, area }) {
-  const bedNote = area.status === "want" ? "You don't have this bed yet" : "";
-  return createStatusItem(crop, area, bedNote,
+  const before = getCropsBefore(crop, area).at(-1);
+  const details = [
+    crop.monthIn ? `Plant around ${formatMonth(crop.monthIn)}` : "No month set",
+    before ? `after ${escapeHtml(getCropTitle(before))}` : "",
+  ].filter(Boolean).join(", ");
+  const bedNote = area.status === "want" ? ". You don't have this bed yet" : "";
+  return createStatusItem(crop, area, details + bedNote,
     createCropButton("plant", "Add to My Garden", "Add to My Garden:", crop, "button-outline")
     + createLinkButton(crop));
 }
