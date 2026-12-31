@@ -35,12 +35,36 @@ personal garden records, so don't add it to this repository.
 | `js/status.js` | What is growing now, and what to plant next |
 | `js/print.js` | Print a garden plan |
 | `js/backup.js` | Export and import |
+| `js/weather.js` | Weather card on the dashboard |
 | `js/app.js` | Starts the app and switches between pages |
+
+## North Texas Weather
+
+The `weather` folder is a second app that works with this one. It makes its own
+forecast from nine weather models, checks itself against nearby thermometers
+every day, and turns the forecast into advice for the plants in your garden.
+Both apps are on the same site, so the browser lets each read what the other
+saved. Yard readings are saved separately and are not in the garden backup.
+Use **Download as a spreadsheet** on the weather app's Garden page to keep them.
+
+| File | Job |
+|---|---|
+| `weather/index.html` | The structure of the page |
+| `weather/css/weather.css` | Styles it adds to the garden's |
+| `weather/js/settings.js` | Towns, dates and small tools |
+| `weather/js/sources.js` | Fetches data from free public weather services |
+| `weather/js/prediction.js` | Scores the models and makes the forecast |
+| `weather/js/climate.js` | Normal weather, records and freeze dates |
+| `weather/js/garden-link.js` | Reads your garden and works out the advice |
+| `weather/js/charts.js`, `radar.js` | Draw the charts and the radar map |
+| `weather/js/today.js`, `storms.js`, `garden-page.js`, `history.js`, `accuracy.js` | One file for each page |
+| `weather/js/app.js` | Loads everything and switches between pages |
 
 ## Publishing a change
 
-Raise the number after `?v=` on every file in `index.html`. It tells browsers
-to fetch the new files. The Backup page shows the number in use.
+Raise the number after `?v=` on every file in `index.html` and
+`weather/index.html`. It tells browsers to fetch the
+new files. The Backup page shows the number in use.
 
 ## Progress
 
@@ -58,5 +82,6 @@ to fetch the new files. The Backup page shows the number in use.
 - [x] Garden planner D: planted and planned beds
 - [x] Garden planner E: months, so crops can share a spot
 - [x] Garden planner F: every spot has its own timeline
+- [x] North Texas Weather: forecast, storms and garden advice
 - [ ] Step 9: Polish and mobile
 - [ ] Step 10: Full test

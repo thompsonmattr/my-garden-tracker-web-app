@@ -5,7 +5,7 @@
 // hide the rest, so the browser never has to load a new page.
 // ==========================================================
 
-// index.html adds "?v=1.3" to each file name. A new number tells browsers
+// index.html adds "?v=1.4" to each file name. A new number tells browsers
 // to fetch the new files instead of using their saved copies. This reads
 // the number back, so the Backup page can show it.
 const APP_VERSION = new URL(document.currentScript.src).searchParams.get("v");
@@ -100,6 +100,14 @@ window.addEventListener("storage", (event) => {
   if (event.key === STORAGE_KEY) {
     // Close pop-ups first: their plant may have changed or been deleted.
     document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    openSavedGarden();
+  }
+});
+
+// The Back button can bring back an old copy of this page. The weather app
+// may have added a task since, so load the garden again.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
     openSavedGarden();
   }
 });

@@ -7,7 +7,7 @@
   <title>My Garden Tracker</title>
   <!-- When you publish a change, raise the number after "?v=" on every
        file here and at the bottom, so browsers fetch the new version. -->
-  <link rel="stylesheet" href="css/styles.css?v=1.3">
+  <link rel="stylesheet" href="css/styles.css?v=1.4">
 </head>
 <body>
 
@@ -62,6 +62,9 @@
             <svg class="icon"><use href="#icon-plus"></use></svg>Add Plant
           </button>
         </div>
+
+        <!-- weather.js fills this from the weather app in the weather folder. -->
+        <section id="weather-card" class="weather-card" aria-label="Weather" hidden></section>
 
         <!-- plants.js updates the first three numbers, and tasks.js the last. -->
         <div class="stats">
@@ -717,20 +720,21 @@
 
   <!-- JavaScript loads last, so the page above already exists when it runs.
        Order matters: helpers first, because the other files use them. -->
-  <script src="js/helpers.js?v=1.3"></script>
-  <script src="js/storage.js?v=1.3"></script>
-  <script src="js/plants.js?v=1.3"></script>
-  <script src="js/harvests.js?v=1.3"></script>
-  <script src="js/tasks.js?v=1.3"></script>
-  <script src="js/notes.js?v=1.3"></script>
-  <script src="js/crops.js?v=1.3"></script>
-  <script src="js/plans.js?v=1.3"></script>
-  <script src="js/beds.js?v=1.3"></script>
-  <script src="js/seasons.js?v=1.3"></script>
-  <script src="js/spots.js?v=1.3"></script>
-  <script src="js/status.js?v=1.3"></script>
-  <script src="js/print.js?v=1.3"></script>
-  <script src="js/backup.js?v=1.3"></script>
-  <script src="js/app.js?v=1.3"></script>
+  <script src="js/helpers.js?v=1.4"></script>
+  <script src="js/storage.js?v=1.4"></script>
+  <script src="js/plants.js?v=1.4"></script>
+  <script src="js/harvests.js?v=1.4"></script>
+  <script src="js/tasks.js?v=1.4"></script>
+  <script src="js/notes.js?v=1.4"></script>
+  <script src="js/crops.js?v=1.4"></script>
+  <script src="js/plans.js?v=1.4"></script>
+  <script src="js/beds.js?v=1.4"></script>
+  <script src="js/seasons.js?v=1.4"></script>
+  <script src="js/spots.js?v=1.4"></script>
+  <script src="js/status.js?v=1.4"></script>
+  <script src="js/print.js?v=1.4"></script>
+  <script src="js/backup.js?v=1.4"></script>
+  <script src="js/weather.js?v=1.4"></script>
+  <script src="js/app.js?v=1.4"></script>
 </body>
 </html>

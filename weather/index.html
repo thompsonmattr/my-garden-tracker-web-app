@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>North Texas Weather</title>
+  <!-- When you publish a change, raise the number after "?v=" everywhere,
+       here and in the Garden Tracker's index.html. -->
+  <link rel="stylesheet" href="../css/styles.css?v=1.4">
+  <link rel="stylesheet" href="css/weather.css?v=1.4">
+</head>
+<body>
+
+  <!-- ICONS: each <symbol> is a small drawing, used with <use href="#icon-name">. -->
+  <svg class="icon-library" aria-hidden="true">
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5Z"/></symbol>
+    <symbol id="icon-partly" viewBox="0 0 24 24"><path d="M8.5 9.5a3.5 3.5 0 1 1 6-2.5M10 2v1.3M4 8.5h1.3M5.8 4.3l.9.9M8 19h9a3.3 3.3 0 0 0 .3-6.6 4.8 4.8 0 0 0-9.2-.4A3.5 3.5 0 0 0 8 19Z"/></symbol>
+    <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .4-8 5.8 5.8 0 0 0-11-.4A4.2 4.2 0 0 0 7 18Z"/></symbol>
+    <symbol id="icon-rain" viewBox="0 0 24 24"><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5.4 5.4 0 0 0-10.4-.4A3.8 3.8 0 0 0 7 14ZM8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/></symbol>
+    <symbol id="icon-storm" viewBox="0 0 24 24"><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5.4 5.4 0 0 0-10.4-.4A3.8 3.8 0 0 0 7 14ZM13 12l-3 4.5h3.5L11 21"/></symbol>
+    <symbol id="icon-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></symbol>
+    <symbol id="icon-wind" viewBox="0 0 24 24"><path d="M3 9h11a2.7 2.7 0 1 0-2.5-3.7M3 13h15a2.7 2.7 0 1 1-2.5 3.7M3 17h7.5a2 2 0 1 1-1.9 2.7"/></symbol>
+    <symbol id="icon-temp" viewBox="0 0 24 24"><path d="M10 14V5.5a2 2 0 0 1 4 0V14a4 4 0 1 1-4 0ZM12 9v8"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4ZM12 10v5M12 17.5v.2"/></symbol>
+    <symbol id="icon-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.3 5.5 7.2 5.5 10a5.5 5.5 0 0 1-11 0c0-2.8 2-5.7 5.5-10Z"/></symbol>
+    <symbol id="icon-sprout" viewBox="0 0 24 24"><path d="M12 21v-9m0 0c0-4-3-6-8-6 0 4 3 6 8 6Zm0-2c0-4 3-6 8-6 0 4-3 6-8 6Z"/></symbol>
+    <symbol id="icon-history" viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-5 3 3 5-7"/></symbol>
+    <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 12h.1"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 21c4-4.5 6-7.7 6-10.5a6 6 0 0 0-12 0C6 13.3 8 16.5 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header class="sidebar">
+      <a class="brand" href="#today">
+        <span class="brand-mark"><svg class="icon"><use href="#icon-partly"></use></svg></span>
+        <span>North Texas Weather</span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <a class="nav-link" href="#today"><svg class="icon"><use href="#icon-sun"></use></svg>Today</a>
+        <a class="nav-link" href="#storms"><svg class="icon"><use href="#icon-storm"></use></svg>Storms</a>
+        <a class="nav-link" href="#garden"><svg class="icon"><use href="#icon-sprout"></use></svg>Garden</a>
+        <a class="nav-link" href="#history"><svg class="icon"><use href="#icon-history"></use></svg>History</a>
+        <a class="nav-link" href="#accuracy"><svg class="icon"><use href="#icon-target"></use></svg>Accuracy</a>
+      </nav>
+      <a class="garden-link" href="../index.html">← My Garden Tracker</a>
+    </header>
+
+    <main class="content">
+      <p id="load-problem" class="notice" role="alert" hidden></p>
+
+      <!-- TODAY -->
+      <section id="today" class="page">
+        <div id="alerts" class="alerts"></div>
+
+        <!-- The next 24 hours of sky. today.js colors it in hour by hour. -->
+        <div id="sky" class="sky">
+          <div class="sky-top">
+            <div>
+              <h1 id="place-name"></h1>
+              <p id="now-temp" class="now-temp">–</p>
+              <p id="now-text">Loading the forecast…</p>
+            </div>
+            <button type="button" id="change-place" class="button sky-button">
+              <svg class="icon"><use href="#icon-pin"></use></svg>Change place
+            </button>
+          </div>
+          <div id="sky-hours" class="sky-hours"></div>
+        </div>
+        <p id="updated" class="fine-print"></p>
+
+        <div id="today-details" hidden>
+          <ul id="key-points" class="key-points"></ul>
+
+          <div class="day-columns">
+            <div>
+              <h2>Next 10 days</h2>
+              <div id="day-list" class="day-list"></div>
+              <p class="fine-print">Dark bars run from the low to the high. Pale ends show the likely range: about 8 in 10 land inside it. Choose a day for its hours.</p>
+            </div>
+            <div class="day-detail" aria-live="polite">
+              <h2 id="day-title"></h2>
+              <p id="day-text"></p>
+              <h3>Temperature</h3>
+              <div id="day-temp-chart"></div>
+              <h3 id="day-rain-title">Rain each hour</h3>
+              <div id="day-rain-chart"></div>
+              <dl id="day-facts" class="facts"></dl>
+            </div>
+          </div>
+
+          <h2>The odds</h2>
+          <div class="table-scroll"><table id="odds" class="odds"></table></div>
+
+          <h2>Right now</h2>
+          <div id="now-tiles" class="stats now-tiles"></div>
+        </div>
+      </section>
+
+      <!-- STORMS -->
+      <section id="storms" class="page" hidden>
+        <div class="page-header"><h1>Storms</h1><p>Radar, warnings, and the storm outlook for the next 8 days.</p></div>
+        <p class="notice">Don't rely on this page in dangerous weather. It can lag by several minutes. Keep phone emergency alerts on, and use a NOAA weather radio.</p>
+        <div id="storm-alerts"></div>
+
+        <h2>Radar</h2>
+        <div id="radar-map" class="radar-map">
+          <div id="radar-moving">
+            <div id="radar-tiles"></div>
+            <svg id="radar-shapes"></svg>
+          </div>
+          <div class="radar-buttons">
+            <button type="button" id="radar-in" aria-label="Zoom in">+</button>
+            <button type="button" id="radar-out" aria-label="Zoom out">−</button>
+            <button type="button" id="radar-home" aria-label="Back to my town and refresh"><svg class="icon"><use href="#icon-pin"></use></svg></button>
+          </div>
+        </div>
+        <div class="radar-controls">
+          <button type="button" id="radar-play" class="button button-primary">Play</button>
+          <input type="range" id="radar-slider" min="0" value="5" aria-label="Radar time">
+          <span id="radar-time"></span>
+        </div>
+        <p class="fine-print">Green is light rain, yellow is heavy, and red is very heavy or hail. Faint blue speckles are often insects or dust. Outlined areas are official warnings.</p>
+
+        <h2>Severe storm outlook</h2>
+        <div id="outlook"></div>
+
+        <h2>Ingredients for storms</h2>
+        <p>Big storms need fuel (warm, moist air that wants to rise) and spin (wind that changes with height). Both together matter most.</p>
+        <div id="ingredients" class="table-scroll"></div>
+      </section>
+
+      <!-- GARDEN -->
+      <section id="garden" class="page" hidden>
+        <div class="page-header"><h1>Garden</h1><p id="garden-intro"></p></div>
+        <div id="garden-advice"></div>
+
+        <h2>Your own readings</h2>
+        <div class="yard">
+          <div>
+            <p>Your yard isn't the airport. Log a few readings, and the garden advice shifts to match your yard.</p>
+            <form id="yard-form" novalidate>
+              <div class="form-grid">
+                <div class="field field-wide"><label for="yardDate">Date</label><input id="yardDate" name="yardDate" type="date" aria-describedby="yardDate-error"><p id="yardDate-error" class="field-error"></p></div>
+                <div class="field"><label for="yardLow">Low <span>(°F)</span></label><input id="yardLow" name="yardLow" type="number" step="0.1" inputmode="decimal" aria-describedby="yardLow-error"><p id="yardLow-error" class="field-error"></p></div>
+                <div class="field"><label for="yardHigh">High <span>(°F)</span></label><input id="yardHigh" name="yardHigh" type="number" step="0.1" inputmode="decimal" aria-describedby="yardHigh-error"><p id="yardHigh-error" class="field-error"></p></div>
+                <div class="field"><label for="yardRain">Rain <span>(inches)</span></label><input id="yardRain" name="yardRain" type="number" step="0.01" min="0" inputmode="decimal" aria-describedby="yardRain-error"><p id="yardRain-error" class="field-error"></p></div>
+              </div>
+              <button type="submit" class="button button-primary">Save reading</button>
+            </form>
+          </div>
+          <div>
+            <p id="yard-summary"></p>
+            <div id="yard-list" class="table-scroll"></div>
+            <button type="button" id="yard-export" class="button button-outline" hidden>Download as a spreadsheet</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="history" class="page" hidden>
+        <div class="page-header"><h1>History</h1><p id="history-intro"></p></div>
+        <div id="history-tiles" class="stats"></div>
+        <h2>When does it freeze?</h2>
+        <p id="freeze-text"></p>
+        <div class="two-charts">
+          <div><h3>Spring: chance of another freeze</h3><div id="spring-chart"></div></div>
+          <div><h3>Fall: chance it has already frozen</h3><div id="fall-chart"></div></div>
+        </div>
+        <h2>The past year against normal</h2>
+        <p id="year-text"></p>
+        <h3>Daily highs</h3>
+        <div id="high-chart"></div>
+        <h3>Daily lows</h3>
+        <div id="low-chart"></div>
+        <h2>Rain this year</h2>
+        <p id="rain-text"></p>
+        <div id="rain-chart"></div>
+      </section>
+
+      <!-- ACCURACY -->
+      <section id="accuracy" class="page" hidden>
+        <div class="page-header"><h1>Accuracy</h1><p>How good is this forecast? We check it every day.</p></div>
+        <div id="accuracy-content"></div>
+        <div id="forecaster-notes"></div>
+      </section>
+
+      <footer class="fine-print sources">
+        Data: <a href="https://www.weather.gov/fwd/">National Weather Service</a>,
+        <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0),
+        <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a> and
+        <a href="https://www.usgs.gov/">USGS</a>. Garden timing from
+        <a href="https://agrilifeextension.tamu.edu/">Texas A&amp;M AgriLife Extension</a>.
+      </footer>
+    </main>
+  </div>
+
+  <!-- Choose a town -->
+  <dialog id="place-dialog" aria-labelledby="place-title">
+    <h2 id="place-title">Where should we forecast?</h2>
+    <form id="place-form" novalidate>
+      <div class="field">
+        <label for="placeSearch">Find a Texas town</label>
+        <div class="search-row">
+          <input id="placeSearch" name="placeSearch" type="search" autocomplete="off" placeholder="Denton">
+          <button type="submit" class="button button-primary">Search</button>
+        </div>
+      </div>
+    </form>
+    <p id="place-status" role="status"></p>
+    <div id="place-results" class="place-list"></div>
+    <h3>Nearby towns</h3>
+    <div id="place-towns" class="place-list"></div>
+    <p class="fine-print">Your choice stays in this browser. The weather services see only the map position.</p>
+    <div class="dialog-actions">
+      <button type="button" id="use-location" class="button button-outline"><svg class="icon"><use href="#icon-pin"></use></svg>Use my location</button>
+      <button type="button" class="button button-quiet" data-close-dialog>Close</button>
+    </div>
+  </dialog>
+
+  <p id="message" class="message" role="status"></p>
+
+  <!-- Order matters: the shared tools come first. -->
+  <script src="../js/helpers.js?v=1.4"></script>
+  <script src="js/settings.js?v=1.4"></script>
+  <script src="js/sources.js?v=1.4"></script>
+  <script src="js/prediction.js?v=1.4"></script>
+  <script src="js/climate.js?v=1.4"></script>
+  <script src="js/garden-link.js?v=1.4"></script>
+  <script src="js/charts.js?v=1.4"></script>
+  <script src="js/radar.js?v=1.4"></script>
+  <script src="js/today.js?v=1.4"></script>
+  <script src="js/storms.js?v=1.4"></script>
+  <script src="js/garden-page.js?v=1.4"></script>
+  <script src="js/history.js?v=1.4"></script>
+  <script src="js/accuracy.js?v=1.4"></script>
+  <script src="js/app.js?v=1.4"></script>
+</body>
+</html>
